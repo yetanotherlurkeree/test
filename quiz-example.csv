@@ -1,0 +1,8 @@
+type,question,optionA,optionB,optionC,optionD,answer
+mc,What is the capital of France?,Paris,London,Berlin,Madrid,A
+mc,Which planet is known as the Red Planet?,Venus,Mars,Jupiter,Saturn,B
+mc,How many legs does a spider have?,6,8,10,12,B
+mc,What is 7 x 8?,54,56,64,63,B
+mc,Which language runs natively in web browsers?,Python,JavaScript,C,Java,B
+mc,What does HTML stand for?,Hyper Trainer Marking Language,HyperText Markup Language,High Tech Modern Language,Home Tool Markup Language,B
+open,In your own words: what is the most important invention of the 20th century and why?,,,,,the internet
