@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Time!</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    color: #fff;
+  }
+  .quiz-card {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 640px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+    text-align: center;
+  }
+  h1 { margin-bottom: 8px; }
+  .progress { margin: 16px 0 24px; font-size: 0.95rem; opacity: 0.85; }
+  .progress-bar {
+    height: 8px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    margin-top: 8px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: #4ade80;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .question { font-size: 1.35rem; margin-bottom: 24px; min-height: 2.6em; }
+  .answers { display: flex; flex-direction: column; gap: 12px; }
+  .answer-btn {
+    padding: 14px 18px;
+    font-size: 1rem;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    text-align: left;
+  }
+  .answer-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); transform: translateY(-2px); }
+  .answer-btn:disabled { cursor: default; }
+  .answer-btn.correct { background: #16a34a; border-color: #4ade80; }
+  .answer-btn.wrong { background: #dc2626; border-color: #f87171; }
+  .open-input {
+    width: 100%;
+    padding: 14px;
+    font-size: 1rem;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    margin-bottom: 16px;
+  }
+  .open-input::placeholder { color: rgba(255, 255, 255, 0.5); }
+  .submit-btn {
+    padding: 14px 32px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    background: #facc15;
+    color: #1e3c72;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+  }
+  .submit-btn:hover { transform: scale(1.05); }
+  .feedback { font-size: 1.2rem; font-weight: bold; margin-top: 20px; min-height: 1.6em; }
+  .hidden { display: none; }
+
+  /* Animations */
+  @keyframes popIn {
+    0% { transform: scale(0); opacity: 0; }
+    60% { transform: scale(1.3); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .pop-in { animation: popIn 0.45s ease forwards; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-12px); }
+    40% { transform: translateX(12px); }
+    60% { transform: translateX(-8px); }
+    80% { transform: translateX(8px); }
+  }
+  .shake { animation: shake 0.5s ease; }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-18px); }
+  }
+  .bounce { animation: bounce 0.6s ease infinite; display: inline-block; }
+
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 10px #4ade80; }
+    50% { box-shadow: 0 0 35px #4ade80; }
+  }
+  .glow { animation: glow 0.8s ease infinite; }
+
+  .big-emoji { font-size: 5rem; }
+
+  /* Confetti */
+  .confetti {
+    position: fixed;
+    top: -20px;
+    width: 12px;
+    height: 12px;
+    z-index: 999;
+    animation: fall linear forwards;
+    pointer-events: none;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(720deg); opacity: 0.8; }
+  }
+
+  .score-display { font-size: 2.4rem; font-weight: bold; margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<!-- Quiz data: questions, possible answers and correct answers come from this CSV.
+     Format: type,question,optionA,optionB,optionC,optionD,answer
+     type "mc" = multiple choice (answer = letter A-D), type "open" = open question (answer = text). -->
+<script id="quiz-csv" type="text/csv">
+type,question,optionA,optionB,optionC,optionD,answer
+mc,What is the capital of France?,Paris,London,Berlin,Madrid,A
+mc,Which planet is known as the Red Planet?,Venus,Mars,Jupiter,Saturn,B
+mc,How many legs does a spider have?,6,8,10,12,B
+mc,What is 7 x 8?,54,56,64,63,B
+mc,Which language runs natively in web browsers?,Python,JavaScript,C,Java,B
+mc,What does HTML stand for?,Hyper Trainer Marking Language,HyperText Markup Language,High Tech Modern Language,Home Tool Markup Language,B
+open,In your own words: what is the most important invention of the 20th century and why?,,,,,the internet
+</script>
+
+<div class="quiz-card" id="quiz-card">
+  <h1 id="quiz-title">🎉 Quiz Time!</h1>
+  <div class="progress" id="progress-text">Question 1 of 1</div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+
+  <div id="question-area">
+    <div class="question" id="question-text"></div>
+    <div class="answers" id="answers-area"></div>
+    <div id="open-area" class="hidden">
+      <input type="text" class="open-input" id="open-input" placeholder="Type your answer here...">
+      <button class="submit-btn" id="submit-open">Submit answer</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+  </div>
+
+  <div id="result-area" class="hidden">
+    <div class="big-emoji bounce" id="result-emoji">🏆</div>
+    <div class="score-display" id="score-text"></div>
+    <p id="result-message"></p>
+    <br>
+    <button class="submit-btn" id="restart-btn">Play again</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const csvText = document.getElementById('quiz-csv').textContent.trim();
+  const questions = parseCSV(csvText);
+
+  let current = 0;
+  let score = 0;
+
+  const questionText = document.getElementById('question-text');
+  const answersArea = document.getElementById('answers-area');
+  const openArea = document.getElementById('open-area');
+  const openInput = document.getElementById('open-input');
+  const submitOpen = document.getElementById('submit-open');
+  const feedback = document.getElementById('feedback');
+  const progressText = document.getElementById('progress-text');
+  const progressFill = document.getElementById('progress-fill');
+  const questionArea = document.getElementById('question-area');
+  const resultArea = document.getElementById('result-area');
+  const scoreText = document.getElementById('score-text');
+  const resultMessage = document.getElementById('result-message');
+  const resultEmoji = document.getElementById('result-emoji');
+
+  function parseCSV(text) {
+    const rows = [];
+    let row = [], field = '', inQuotes = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { field += '"'; i++; }
+          else inQuotes = false;
+        } else field += c;
+      } else if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(field); field = '';
+        if (row.length > 1 || row[0] !== '') rows.push(row);
+        row = [];
+      } else field += c;
+    }
+    if (field !== '' || row.length) { row.push(field); rows.push(row); }
+
+    const header = rows[0].map(h => h.trim().toLowerCase());
+    return rows.slice(1).map(r => {
+      const q = {};
+      header.forEach((h, i) => q[h] = (r[i] || '').trim());
+      return q;
+    });
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function showQuestion() {
+    const q = questions[current];
+    feedback.textContent = '';
+    feedback.className = 'feedback';
+    progressText.textContent = 'Question ' + (current + 1) + ' of ' + questions.length;
+    progressFill.style.width = (current / questions.length * 100) + '%';
+    questionText.textContent = q.question;
+    answersArea.innerHTML = '';
+    openArea.classList.add('hidden');
+
+    if (q.type === 'open') {
+      openArea.classList.remove('hidden');
+      openInput.value = '';
+      setTimeout(() => openInput.focus(), 50);
+    } else {
+      const letters = ['A', 'B', 'C', 'D'];
+      const options = shuffle(letters.map(L => ({ letter: L, text: q['option' + L] }))
+        .filter(o => o.text));
+      options.forEach(o => {
+        const btn = document.createElement('button');
+        btn.className = 'answer-btn';
+        btn.textContent = o.letter + '. ' + o.text;
+        btn.onclick = () => answerMC(o.letter, btn);
+        answersArea.appendChild(btn);
+      });
+    }
+  }
+
+  function answerMC(letter, btn) {
+    const q = questions[current];
+    const buttons = answersArea.querySelectorAll('.answer-btn');
+    buttons.forEach(b => b.disabled = true);
+    const correctLetter = q.answer.toUpperCase();
+    const correctBtn = [...buttons].find(b => b.textContent.startsWith(correctLetter + '.'));
+    if (correctBtn) correctBtn.classList.add('correct');
+
+    if (letter === correctLetter) {
+      score++;
+      feedback.textContent = '✅ Correct! Well done!';
+      feedback.style.color = '#4ade80';
+      feedback.classList.remove('pop-in'); void feedback.offsetWidth;
+      feedback.classList.add('pop-in');
+      document.getElementById('quiz-card').classList.remove('glow'); void document.getElementById('quiz-card').offsetWidth;
+      document.getElementById('quiz-card').classList.add('glow');
+    } else {
+      btn.classList.add('wrong');
+      feedback.textContent = '❌ Incorrect! The right answer was ' + correctLetter + '.';
+      feedback.style.color = '#f87171';
+      feedback.classList.remove('shake'); void feedback.offsetWidth;
+      feedback.classList.add('shake');
+      document.getElementById('quiz-card').classList.remove('shake'); void document.getElementById('quiz-card').offsetWidth;
+      document.getElementById('quiz-card').classList.add('shake');
+    }
+    setTimeout(next, 1600);
+  }
+
+  function answerOpen() {
+    const q = questions[current];
+    const given = openInput.value.trim().toLowerCase();
+    const expected = q.answer.toLowerCase();
+    const ok = given === expected || (expected.length > 0 && given.length > 0 &&
+      (given.includes(expected) || expected.includes(given)));
+    if (ok) {
+      score++;
+      feedback.textContent = '✅ Correct! Great answer!';
+      feedback.style.color = '#4ade80';
+      feedback.classList.remove('pop-in'); void feedback.offsetWidth;
+      feedback.classList.add('pop-in');
+    } else {
+      feedback.textContent = '❌ Not quite. A good answer would be: "' + q.answer + '"';
+      feedback.style.color = '#f87171';
+      feedback.classList.remove('shake'); void feedback.offsetWidth;
+      feedback.classList.add('shake');
+    }
+    submitOpen.disabled = true;
+    setTimeout(next, 2200);
+  }
+
+  function next() {
+    current++;
+    if (current >= questions.length) showResult();
+    else showQuestion();
+  }
+
+  function showResult() {
+    progressText.textContent = 'Finished!';
+    progressFill.style.width = '100%';
+    questionArea.classList.add('hidden');
+    resultArea.classList.remove('hidden');
+    scoreText.textContent = 'Your score: ' + score + ' / ' + questions.length;
+    const pct = score / questions.length;
+    if (pct === 1) {
+      resultEmoji.textContent = '🏆';
+      resultMessage.textContent = 'Perfect score! You are a quiz champion! 🎉';
+    } else if (pct >= 0.5) {
+      resultEmoji.textContent = '😄';
+      resultMessage.textContent = 'Good job! You passed the quiz.';
+    } else {
+      resultEmoji.textContent = '💪';
+      resultMessage.textContent = 'Keep practicing — try again!';
+    }
+    launchConfetti(pct === 1 ? 150 : 60);
+  }
+
+  function launchConfetti(count) {
+    const colors = ['#facc15', '#4ade80', '#60a5fa', '#f472b6', '#f87171', '#c084fc'];
+    for (let i = 0; i < count; i++) {
+      const c = document.createElement('div');
+      c.className = 'confetti';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = colors[Math.floor(Math.random() * colors.length)];
+      c.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+      c.style.animationDelay = Math.random() * 0.8 + 's';
+      if (Math.random() > 0.5) c.style.borderRadius = '50%';
+      document.body.appendChild(c);
+      setTimeout(() => c.remove(), 5500);
+    }
+  }
+
+  submitOpen.onclick = answerOpen;
+  openInput.addEventListener('keydown', e => { if (e.key === 'Enter') answerOpen(); });
+  document.getElementById('restart-btn').onclick = () => {
+    current = 0; score = 0;
+    submitOpen.disabled = false;
+    resultArea.classList.add('hidden');
+    questionArea.classList.remove('hidden');
+    showQuestion();
+  };
+
+  showQuestion();
+})();
+</script>
+</body>
+</html>
