@@ -49,7 +49,10 @@ class BitWriter:
 
 def lzw(pixels, mcs=2):
     """GIF LZW with a clear code before every pixel, so the code width
-    never grows and no dictionary tracking is needed."""
+    never grows and no dictionary tracking is needed.
+    NOTE: with mcs=2 the clear/eoi codes are 4 and 5, so pixel values
+    must stay below 4 (4-color palettes only)."""
+    assert all(0 <= p < (1 << mcs) for p in pixels), 'pixel value collides with clear/eoi'
     clear = 1 << mcs
     eoi = clear + 1
     bw = BitWriter()
@@ -68,10 +71,15 @@ def lzw(pixels, mcs=2):
 
 
 def write_gif(path, frames, palette, delay=12):
+    n = len(palette)
+    exp = max(1, (n - 1).bit_length())      # smallest e with 2^e >= n colors
+    entries = 1 << exp
+    packed = 0x80 | 0x70 | (exp - 1)         # GCT present, 8-bit color res, size
     out = bytearray(b"GIF89a")
-    out += struct.pack("<HH", W, H) + bytes([0xF1, 0, 0])
+    out += struct.pack("<HH", W, H) + bytes([packed, 0, 0])
     for c in palette:
         out += bytes(c)
+    out += bytes(3 * (entries - n))        # pad GCT to the declared size
     out += b"\x21\xff\x0bNETSCAPE2.0\x03\x01" + struct.pack("<H", 0) + b"\x00"
     for px in frames:
         out += b"\x21\xf9\x04\x00" + struct.pack("<H", delay) + b"\x00\x00"
@@ -172,15 +180,15 @@ def correct_frames(variant):
             c = sc(46, 22, s)
             line(g, a[0], a[1], b[0], b[1], 6, 3)
             line(g, b[0], b[1], c[0], c[1], 6, 3)
-        elif variant == 2:    # pulsing yellow star
-            fill_poly(g, star_pts(s), 4)
+        elif variant == 2:    # pulsing white star
+            fill_poly(g, star_pts(s), 3)
         else:                 # pulsing green smiley
             disc(g, 32, 32, 26 * s, 1, 2)
-            fc(g, *sc(24, 26, s), 3 * s, 5)
-            fc(g, *sc(40, 26, s), 3 * s, 5)
-            arc(g, 32, 32, 13 * s, 25, 155, 3, 5)
+            fc(g, *sc(24, 26, s), 3 * s, 2)
+            fc(g, *sc(40, 26, s), 3 * s, 2)
+            arc(g, 32, 32, 13 * s, 25, 155, 3, 2)
         frames.append(flat(g))
-    palette = [BG, GREEN, DGREEN, WHITE, YELLOW, DARK]
+    palette = [BG, GREEN, DGREEN, WHITE]
     return frames, palette
 
 
@@ -189,16 +197,16 @@ def incorrect_frames(variant):
     for dx in SHAKE:
         g = grid()
         if variant == 1:      # shaking red disc + white X
-            disc(g, 32 + dx, 32, 26, 4, 5)
+            disc(g, 32 + dx, 32, 26, 1, 2)
             line(g, 22 + dx, 22, 42 + dx, 42, 6, 3)
             line(g, 42 + dx, 22, 22 + dx, 42, 6, 3)
         elif variant == 2:    # shaking red sad face
-            disc(g, 32 + dx, 32, 26, 4, 5)
+            disc(g, 32 + dx, 32, 26, 1, 2)
             fc(g, 24 + dx, 26, 3, 3)
             fc(g, 40 + dx, 26, 3, 3)
             arc(g, 32 + dx, 34, 13, 200, 340, 3, 3)
         else:                 # shaking red disc + white exclamation
-            disc(g, 32 + dx, 32, 26, 4, 5)
+            disc(g, 32 + dx, 32, 26, 1, 2)
             line(g, 32 + dx, 16, 32 + dx, 38, 6, 3)
             fc(g, 32 + dx, 47, 4, 3)
         frames.append(flat(g))
