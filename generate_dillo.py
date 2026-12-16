@@ -37,6 +37,48 @@ def progress(done, total, prefix=""):
     sys.stdout.flush()
 
 
+
+WELCOME_ART = r"""
+ __        __   _
+ \ \      / /  | |
+  \ \ /\ / /__ | | ___  ___  _ __ ___   ___
+   \ V  V / _ \| |/ _ \/ __|| ' _ ` _ \ / _ \
+    \_/\_/\___/|_|\___/\___||_| |_| |_|\___/
+"""
+
+TROPHY_ART = r"""
+   ___________
+  |           |
+  |  _______  |
+  | |       | |
+  | |       | |
+  | |_______| |
+  |___________|
+      |   |
+      |   |
+     _|   |_
+    |_______|
+"""
+
+STAR_ART = r"""
+       *
+      /|\
+     / | \
+    *  |  *
+     \ | /
+      \|/
+       *
+"""
+
+SAD_ART = r"""
+   _______
+  /       \
+ |  o   o  |
+ |    ^    |
+ |  \___/  |
+  \_______/
+"""
+
 # ------------------------------------------------------------- HTML pages
 
 def page(title, body):
@@ -96,13 +138,15 @@ def result_page(n, gifs, s, c):
     pct = s / n
     kind = {"1": "correct", "0": "incorrect"}.get(c)
     gif = gifs[kind][(s + 1) % len(gifs[kind])] if kind else None
-    emoji = "&#127942;" if pct == 1 else ("&#128516;" if pct >= 0.5 else "&#128170;")
-    msg = ("Perfect score! You are a quiz champion!" if pct == 1
-           else "Good job! You passed the quiz." if pct >= 0.5
-           else "Keep practicing — try again!")
+    if pct == 1:
+        art, msg = TROPHY_ART, "Perfect score! You are a quiz champion!"
+    elif pct >= 0.5:
+        art, msg = STAR_ART, "Good job! You passed the quiz."
+    else:
+        art, msg = SAD_ART, "Keep practicing - try again!"
     body = ("<h1>Finished!</h1>" + feedback(c, gif)
             + "<h2>Your score: %d / %d</h2>" % (s, n)
-            + '<p style="font-size:48px">' + emoji + "</p><p>" + msg + "</p>"
+            + "<pre>" + art + "</pre><p>" + msg + "</p>"
             + '<p><a href="index.html"><b>Play again</b></a></p>')
     return page("Result", body)
 
@@ -163,9 +207,10 @@ def main():
     print("Writing %s ..." % os.path.join(out_dir, "index.html"))
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
         f.write(page("Welcome!",
-                     "<h1>&#127881; Welcome, %s!</h1>"
-                     "<p>Ready for a quiz with %d questions? Good luck!</p>"
-                     '<p><a href="%s"><b>Start the quiz</b></a></p>'
+                     ("<h1>Welcome, %s!</h1>"
+                      "<pre>" + WELCOME_ART + "</pre>"
+                      "<p>Ready for a quiz with %d questions? Good luck!</p>"
+                      '<p><a href="%s"><b>Start the quiz</b></a></p>')
                      % (esc(player), n, fname(1, 0, "s"))))
     done += 1
     progress(done, total, "Generating pages: ")
