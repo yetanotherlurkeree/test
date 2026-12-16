@@ -144,6 +144,15 @@ def main():
           % (n, sum(1 for q in questions if q["type"] != "open"),
              sum(1 for q in questions if q["type"] == "open")))
 
+    name_file = os.path.join(os.path.dirname(os.path.abspath(csv_path)), "name.txt")
+    if os.path.isfile(name_file):
+        with open(name_file, encoding="utf-8") as f:
+            player = f.read().strip() or "Player"
+        print("Player name read from %s: %s" % (name_file, player))
+    else:
+        player = "Player"
+        print("No name.txt found next to the CSV; welcoming 'Player'.")
+
     print("Looking for feedback GIFs in %s ..." % os.path.join(out_dir, "img"))
     gifs = discover_gifs(os.path.join(out_dir, "img"))
 
@@ -153,10 +162,11 @@ def main():
 
     print("Writing %s ..." % os.path.join(out_dir, "index.html"))
     with open(os.path.join(out_dir, "index.html"), "w", encoding="utf-8") as f:
-        f.write(page("Quiz Time!",
-                     "<h1>&#127881; Quiz Time!</h1><p>%d questions. Good luck!</p>"
+        f.write(page("Welcome!",
+                     "<h1>&#127881; Welcome, %s!</h1>"
+                     "<p>Ready for a quiz with %d questions? Good luck!</p>"
                      '<p><a href="%s"><b>Start the quiz</b></a></p>'
-                     % (n, fname(1, 0, "s"))))
+                     % (esc(player), n, fname(1, 0, "s"))))
     done += 1
     progress(done, total, "Generating pages: ")
 
