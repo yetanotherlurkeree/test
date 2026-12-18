@@ -34,11 +34,17 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 4. **Collab game: Match Minds** (`/collab`, step 3) — a turn-based game for
    **2 players on this one screen**:
    - Play **3 rounds** (configurable via `collab.rounds`).
-   - Player 1 **secretly picks a symbol**, then passes the screen.
-   - Player 2 tries to pick the **same** symbol — Player 1's choice is never shown.
+   - Player 1 **secretly picks a color**, then passes the screen.
+   - Player 2 tries to pick the **same** color — Player 1's choice is never shown.
+   - Choices are big **colored, numbered buttons** (1 · Red, 2 · Blue, …):
+     click them, or press **Alt+1…4** on browsers that support access keys.
+     A web page cannot read raw keyboard/mouse buttons without JavaScript,
+     which Dillo does not run — so clicking is the universal control.
    - Win by matching in at least **2 of 3 rounds** (`collab.needed`).
    - The collaboration is in the talking *between* rounds: build a shared
      language so you can predict each other.
+   - Every round uses its **own URLs** (`?r=1`, `?r=2`, …) so a caching
+     browser can never show a stale round; picks from stale pages are ignored.
    - Too few matches shows an **animated disappointment GIF**
      (`disappointment.gif`) with a *Try again* button.
    - Win and the **gift card** appears.
@@ -78,10 +84,15 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
     "gif_frame_ms": 100
   },
   "collab": {
-    "intro": "Match Minds: pick the same symbol...",
+    "intro": "Match Minds: pick the same color...",
     "rounds": 3,
     "needed": 2,
-    "symbols": { "★": 3, "🔑": 7, "🎁": 1, "🎂": 8 }
+    "choices": [
+      { "name": "Red", "color": "#e74c3c" },
+      { "name": "Blue", "color": "#3498db" },
+      { "name": "Green", "color": "#27ae60" },
+      { "name": "Yellow", "color": "#f1c40f" }
+    ]
   },
   "gift_card": { "title": "PlayStation Gift Card", "message": "..." }
 }
@@ -100,7 +111,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
   subfolders with quiz feedback GIFs (default `gifs`).
 - `quiz.gif_max_size` / `quiz.gif_max_frames` / `quiz.gif_frame_ms` — limits
   used by `prepare_gifs.py` when converting dragged-and-dropped GIFs.
-- `collab.symbols` — the symbols players can pick (the keys are shown).
+- `collab.choices` — the colored, numbered choices (name + color) players pick.
 - `collab.rounds` / `collab.needed` — number of rounds and matches needed to win.
 - `collab.intro` — explanation shown on the collab game lobby page.
 

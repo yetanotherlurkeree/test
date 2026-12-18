@@ -18,11 +18,11 @@ import random
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs, quote
+from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.15-match"
+APP_VERSION = "2026-12-18.16-match"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -109,8 +109,22 @@ def collab_needed():
     return int(COLLAB.get("needed", 2))
 
 
-def collab_symbols():
-    return list(COLLAB.get("symbols", {}).keys())
+CHOICE_COLORS = ["#e74c3c", "#3498db", "#27ae60", "#f1c40f", "#9b59b6", "#e67e22"]
+
+
+def collab_choices():
+    choices = COLLAB.get("choices")
+    if choices:
+        return choices
+    return [{"name": name, "color": CHOICE_COLORS[i % len(CHOICE_COLORS)]}
+            for i, name in enumerate(["Red", "Blue", "Green", "Yellow"])]
+
+
+def collab_choice_name(n):
+    choices = collab_choices()
+    if 1 <= n <= len(choices):
+        return "%d · %s" % (n, choices[n - 1].get("name", n))
+    return str(n)
 
 
 def collab_reset():
@@ -421,12 +435,14 @@ def collab_lobby_body(note=""):
         body += "<p class='correct'>%s</p>" % html.escape(note)
     body += ("<p>%s</p>"
              "<p><strong>Match Minds</strong> &mdash; %d rounds on this one screen. "
-             "Player 1 secretly picks a symbol, then Player 2 tries to pick the "
-             "<strong>same</strong> symbol. Match in at least %d of %d rounds to win. "
+             "Player 1 secretly picks a color, then Player 2 tries to pick the "
+             "<strong>same</strong> color. Match in at least %d of %d rounds to win. "
              "Talk between rounds to build a shared language!</p>"
+             "<p class='small'>Click a color, or press Alt+1&ndash;%d on browsers "
+             "that support access keys.</p>"
              "<nav><a href='/collab/turn'>Start game &rarr;</a></nav>"
              % (html.escape(COLLAB.get("intro", "")), collab_rounds(),
-                collab_needed(), collab_rounds()))
+                collab_needed(), collab_rounds(), len(collab_choices())))
     return body
 
 
@@ -434,11 +450,18 @@ def collab_lobby_page(note=""):
     return page("Step 3: The Collab Game", collab_lobby_body(note))
 
 
-def collab_symbol_links(player):
+def collab_choice_links(player, round_no):
     parts = []
-    for sym in collab_symbols():
-        parts.append("<a class='option-link' href='/collab/pick?p=%d&s=%s'>%s</a>"
-                     % (player, quote(sym), html.escape(sym)))
+    for i, choice in enumerate(collab_choices()):
+        n = i + 1
+        name = html.escape(str(choice.get("name", n)))
+        color = html.escape(str(choice.get("color", CHOICE_COLORS[i % len(CHOICE_COLORS)])))
+        parts.append(
+            "<a class='option-link' accesskey='%d' "
+            "href='/collab/pick?p=%d&c=%d&r=%d' "
+            "style='background-color: %s; color: #ffffff;'>"
+            "<strong>%d</strong> &middot; %s</a>"
+            % (n, player, n, round_no, color, n, name))
     return "".join(parts)
 
 
@@ -457,38 +480,42 @@ def collab_turn_page():
              % (round_no, collab_rounds(), matches)]
     if phase == "pick1":
         parts.append("<h2>Player 1 &mdash; Player 2, look away!</h2>"
-                     "<p>Pick a symbol <strong>secretly</strong>:</p>")
-        parts.append(collab_symbol_links(1))
+                     "<p>Pick a color <strong>secretly</strong>:</p>")
+        parts.append(collab_choice_links(1, round_no))
     else:
         parts.append("<h2>Player 2 &mdash; over to you!</h2>"
-                     "<p>Choose the symbol you think Player 1 picked:</p>")
-        parts.append(collab_symbol_links(2))
+                     "<p>Choose the color you think Player 1 picked:</p>")
+        parts.append(collab_choice_links(2, round_no))
     parts.append("<nav><a href='/collab'>Back to game info</a></nav>")
     return page("Match Minds — Round %d" % round_no, "".join(parts))
 
 
-def collab_pick(player_text, symbol):
+def collab_pick(player_text, choice_text, round_text):
     try:
         player = int(player_text)
+        choice = int(choice_text)
+        r = int(round_text)
     except ValueError:
-        player = 0
+        return collab_turn_page()
     action = "turn"
-    round_no = 1
+    round_no = r
     with GAME_LOCK:
-        phase = GAME["phase"]
-        round_no = GAME["round"]
-        if symbol not in collab_symbols():
-            player = 0
-        if player == 1 and phase == "pick1":
-            GAME["p1"] = symbol
+        if r != GAME["round"]:
+            action = "turn"  # stale page (browser cache): ignore the pick
+        elif not 1 <= choice <= len(collab_choices()):
+            action = "turn"
+        elif player == 1 and GAME["phase"] == "pick1":
+            GAME["p1"] = choice
             GAME["phase"] = "pick2"
             action = "pass2"
-        elif player == 2 and phase == "pick2":
+            round_no = GAME["round"]
+        elif player == 2 and GAME["phase"] == "pick2":
             p1 = GAME["p1"]
-            match = (symbol == p1)
+            match = (choice == p1)
             if match:
                 GAME["matches"] += 1
-            GAME["last"] = (p1, symbol, match)
+            GAME["last"] = (p1, choice, match)
+            round_no = GAME["round"]
             if round_no >= collab_rounds():
                 if GAME["matches"] >= collab_needed():
                     GAME["solved"] = True
@@ -502,7 +529,8 @@ def collab_pick(player_text, symbol):
     if action == "pass2":
         body = ("<h2>Player 1 has picked!</h2>"
                 "<p>Pass the screen to Player 2. Player 1, look away!</p>"
-                "<nav><a href='/collab/turn'>Show Player 2's choices &rarr;</a></nav>")
+                "<nav><a href='/collab/turn?r=%d'>Show Player 2's choices &rarr;</a></nav>"
+                % round_no)
         return page("Match Minds — Round %d" % round_no, body)
     if action == "win":
         return gift_card_page()
@@ -522,15 +550,20 @@ def collab_reveal_page():
     body = ("<h2>Round %d: %s</h2>"
             "<p>Player 1 picked <strong>%s</strong>, Player 2 picked <strong>%s</strong>.</p>"
             "<p class='attempts'>Matches so far: %d of %d rounds</p>"
-            "<nav><a href='/collab/next'>Next round &rarr;</a></nav>"
-            % (round_no, result, html.escape(p1 or ""), html.escape(p2 or ""),
-               matches, collab_rounds()))
+            "<nav><a href='/collab/next?r=%d'>Next round &rarr;</a></nav>"
+            % (round_no, result, html.escape(collab_choice_name(p1)),
+               html.escape(collab_choice_name(p2)), matches, collab_rounds(),
+               round_no + 1))
     return page("Match Minds — Round %d" % round_no, body)
 
 
-def collab_next_page():
+def collab_next_page(round_text):
+    try:
+        r = int(round_text)
+    except ValueError:
+        r = 1
     with GAME_LOCK:
-        GAME["round"] += 1
+        GAME["round"] = min(max(r, 1), collab_rounds())
         GAME["phase"] = "pick1"
         GAME["p1"] = None
         GAME["last"] = None
@@ -642,9 +675,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/collab/pick":
             query = parse_qs(urlparse(self.path).query)
             self._send(collab_pick((query.get("p") or [""])[0],
-                                   (query.get("s") or [""])[0]))
+                                   (query.get("c") or [""])[0],
+                                   (query.get("r") or [""])[0]))
         elif path == "/collab/next":
-            self._send(collab_next_page())
+            query = parse_qs(urlparse(self.path).query)
+            self._send(collab_next_page((query.get("r") or [""])[0]))
         elif path == "/collab/reset":
             collab_reset()
             self._send(collab_lobby_page("New game — good luck!"))
