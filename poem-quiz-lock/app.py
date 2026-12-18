@@ -44,9 +44,14 @@ def load_poem():
         return f.read().strip()
 
 
+def questions_file():
+    """CSV with the quiz questions, in the project folder (configurable)."""
+    return CONFIG.get("quiz", {}).get("questions_file", "questions.csv")
+
+
 def load_questions():
     questions = []
-    with open(os.path.join(BASE_DIR, "questions.csv"), newline="", encoding="utf-8") as f:
+    with open(os.path.join(BASE_DIR, questions_file()), newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
             qtype = (row.get("type") or "").strip().lower()
             if qtype not in ("mc", "open"):
@@ -104,7 +109,9 @@ def collab_attempts_left():
 
 
 def quiz_reset():
+    global QUESTIONS
     with QUIZ_LOCK:
+        QUESTIONS = load_questions()  # pick up CSV changes (e.g. after git pull)
         QUIZ["index"] = 0
         QUIZ["score"] = 0
         QUIZ["answered"] = False

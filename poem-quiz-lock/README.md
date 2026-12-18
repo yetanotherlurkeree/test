@@ -58,6 +58,7 @@ The app guides them through a fixed flow:
     "intro": "Welcome to this little game!\n\n... **Write down all the numbers** ..."
   },
   "quiz": {
+    "questions_file": "questions.csv",
     "gifs_folder": "gifs",
     "gif_max_size": 128,
     "gif_max_frames": 24,
@@ -78,6 +79,8 @@ The app guides them through a fixed flow:
 - `welcome.intro` — intro text. `\n` makes a line break; `**bold**` and
   `*italic*` work here too.
 - `poem_key_number` / `quiz_key_number` — the two numbers that open the lock.
+- `quiz.questions_file` — CSV file with the quiz questions, in the project
+  folder (default `questions.csv`).
 - `quiz.gifs_folder` — folder containing the `correct/` and `incorrect/`
   subfolders with quiz feedback GIFs (default `gifs`).
 - `quiz.gif_max_size` / `quiz.gif_max_frames` / `quiz.gif_frame_ms` — limits
@@ -90,6 +93,18 @@ The app guides them through a fixed flow:
 
 Game state (attempts, solved) lives in memory: restarting the app resets the
 collab game. One game is played at a time.
+
+## Where do the questions go?
+
+Put your questions CSV at **`poem-quiz-lock/questions.csv`** in the git repo —
+the same folder as `app.py`. On the Pi this is
+`/home/pi/poem-quiz-lock/questions.csv` (or wherever you copied the folder).
+The file name is configurable via `quiz.questions_file` in `config.json`.
+
+The file is tracked in git like any other file: edit it, commit, push, and
+`git pull` on the Pi. Questions are read at app startup and every time a quiz
+round is restarted, so after pulling, click **Restart quiz** (or restart the
+app) to load the new questions.
 
 ## Quiz CSV format
 

@@ -8,6 +8,7 @@
     "intro": "Welcome to this little game!\n\nIt has four steps:\n\n1. Read the poem and write down the number at the end.\n2. Play the quiz and write down that number too.\n3. Enter both numbers at the lock.\n4. Win the collab game together to reveal your gift.\n\n**Write down all the numbers** — you will need them to open the lock!"
   },
   "quiz": {
+    "questions_file": "questions.csv",
     "gifs_folder": "gifs",
     "gif_max_size": 128,
     "gif_max_frames": 24,
