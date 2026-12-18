@@ -15,13 +15,12 @@ The app guides them through a fixed flow:
 3. **Quiz** (`/quiz`, step 2) — **one question at a time**, loaded from
    `questions.csv` (multiple-choice and open). After **every** answer a
    feedback **GIF** shows whether it was correct or not (picked at random from
-   `gifs/correct/` or `gifs/incorrect/`), and the **score is always shown** at
-   the top of every quiz page. Refreshing or re-submitting the same answer
-   never changes the score; answering again with a different answer updates
-   the result. Multiple-choice answers are **plain links** and open answers
-   use a **GET form** (no POST forms, no redirects), so the quiz works in
-   lightweight browsers like Dillo. Finishing the quiz shows the final score
-   and leads straight to the collab game.
+   `gifs/correct/` or `gifs/incorrect/`). There is **no score**: you must
+   answer each question **correctly** to advance — a wrong answer shows a
+   *Try again* link back to the same question. Multiple-choice answers are
+   **plain links** and open answers use a **GET form** (no POST forms, no
+   redirects), so the quiz works in lightweight browsers like Dillo.
+   Finishing the quiz leads straight to the collab game.
 4. **Collab game** (`/collab`, step 3) — the final challenge for **2 players**:
    - Player 1 opens `/collab/p1` and sees only what the symbols **mean**.
    - Player 2 opens `/collab/p2` and sees only the **order** of the symbols.

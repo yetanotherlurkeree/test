@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.10-collab"
+APP_VERSION = "2026-12-18.11-collab"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -125,7 +125,6 @@ def quiz_state():
     correct, expected = answers.get(index, (None, ""))
     return {
         "index": index,
-        "score": sum(1 for was_correct, _ in answers.values() if was_correct),
         "answered": index in answers,
         "last_correct": correct,
         "last_expected": expected,
@@ -208,8 +207,8 @@ button, input[type=submit] { background: #6b4f2a; color: #fff; border: none; bor
 .mapping { font-size: 1.4em; text-align: center; list-style: none; padding: 0; }
 .mapping li { padding: 0.15em 0; }
 .attempts { text-align: center; font-weight: bold; }
-.score { text-align: center; font-weight: bold; background: #f0e6d2; border-radius: 8px;
-         padding: 0.4em; margin: 0.5em 0; }
+.progress { text-align: center; font-weight: bold; background: #f0e6d2; border-radius: 8px;
+            padding: 0.4em; margin: 0.5em 0; }
 .feedback { text-align: center; }
 .feedback img { width: 96px; height: 96px; }
 .disappointed { text-align: center; }
@@ -227,8 +226,8 @@ def page(title, body):
         html.escape(title), STYLE, html.escape(title), body, footer)
 
 
-def score_line(text):
-    return "<p class='score'>%s</p>" % text
+def progress_line(text):
+    return "<p class='progress'>%s</p>" % text
 
 
 def welcome_page():
@@ -249,15 +248,10 @@ def poem_page():
     return page("Step 1: The Poem", body)
 
 
-def quiz_score_text(state):
-    return "Score: <strong>%d / %d</strong>" % (state["score"], len(QUESTIONS))
-
-
 def quiz_question_page(state):
     index = state["index"]
     q = QUESTIONS[index]
-    parts = [score_line("Question %d of %d &mdash; %s"
-                        % (index + 1, len(QUESTIONS), quiz_score_text(state)))]
+    parts = [progress_line("Question %d of %d" % (index + 1, len(QUESTIONS)))]
     parts.append("<div class='question'><p>%s</p>" % html.escape(q["question"]))
     if q["type"] == "mc":
         # Plain links instead of radio buttons: works in any browser,
@@ -284,8 +278,7 @@ def quiz_feedback_page(state):
     correct = state["last_correct"]
     kind = "correct" if correct else "incorrect"
     gifs = feedback_gifs(kind)
-    parts = [score_line("Question %d of %d &mdash; %s"
-                        % (state["index"] + 1, len(QUESTIONS), quiz_score_text(state)))]
+    parts = [progress_line("Question %d of %d" % (state["index"] + 1, len(QUESTIONS)))]
     parts.append("<div class='feedback'>")
     if gifs:
         gif = random.choice(gifs)
@@ -294,19 +287,24 @@ def quiz_feedback_page(state):
     if correct:
         parts.append("<p class='correct'><strong>Correct! Well done!</strong></p>")
     else:
-        parts.append("<p class='wrong'><strong>Incorrect!</strong></p>")
+        parts.append("<p class='wrong'><strong>Incorrect! Try again.</strong></p>")
         parts.append("<p class='small'>Expected answer: %s</p>"
                      % html.escape(state["last_expected"]))
     parts.append("</div>")
-    last = state["index"] == len(QUESTIONS) - 1
-    next_q = state["index"] + 2
-    label = "See result" if last else "Next question"
-    parts.append("<nav><a href='/quiz?q=%d'>%s &rarr;</a></nav>" % (next_q, label))
+    if correct:
+        last = state["index"] == len(QUESTIONS) - 1
+        next_q = state["index"] + 2
+        label = "See result" if last else "Next question"
+        parts.append("<nav><a href='/quiz?q=%d'>%s &rarr;</a></nav>" % (next_q, label))
+    else:
+        # Mastery quiz: no advancing until the correct answer is given.
+        parts.append("<nav><a href='/quiz?q=%d'>Try again &rarr;</a></nav>"
+                     % (state["index"] + 1))
     return page("Step 2: The Quiz", "".join(parts))
 
 
 def quiz_final_page(state):
-    body = (score_line("Quiz finished &mdash; final %s" % quiz_score_text(state))
+    body = ("<p>Quiz finished &mdash; well done!</p>"
             + collab_lobby_body()
             + "<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
     return page("Step 3: The Collab Game", body)
@@ -331,7 +329,21 @@ def quiz_answer(q_text, given):
             # correctly updates the result and the score.
             QUIZ["answers"][index] = grade_question(QUESTIONS[index], given)
     print("quiz answer: q=%d index=%d given=%r" % (q, index, given), flush=True)
-    return quiz_current_page()
+    return quiz_feedback_page(quiz_state())
+
+
+def quiz_all_correct():
+    with QUIZ_LOCK:
+        return (len(QUIZ["answers"]) == len(QUESTIONS)
+                and all(correct for correct, _ in QUIZ["answers"].values()))
+
+
+def quiz_first_open_index():
+    with QUIZ_LOCK:
+        for i in range(len(QUESTIONS)):
+            if i not in QUIZ["answers"] or not QUIZ["answers"][i][0]:
+                return i
+    return len(QUESTIONS)
 
 
 def quiz_current_page(query=None):
@@ -344,8 +356,14 @@ def quiz_current_page(query=None):
             QUIZ["index"] = min(max(n - 1, 0), len(QUESTIONS))
     state = quiz_state()
     if state["index"] >= len(QUESTIONS):
-        return quiz_final_page(state)
-    if state["answered"]:
+        if quiz_all_correct():
+            return quiz_final_page(state)
+        # Not every question answered correctly yet: back to the first open one.
+        index = quiz_first_open_index()
+        with QUIZ_LOCK:
+            QUIZ["index"] = index
+        return quiz_question_page(quiz_state())
+    if state["answered"] and state["last_correct"]:
         return quiz_feedback_page(state)
     return quiz_question_page(state)
 
