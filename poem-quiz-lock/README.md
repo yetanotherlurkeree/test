@@ -5,22 +5,52 @@ Pure Python 3 standard library — **no dependencies to install**, roughly 20 MB
 
 ## How it works
 
-1. **Poem** (`/poem`) — shows a poem and reveals the *poem key number* at the end.
-2. **Quiz** (`/quiz`) — multiple-choice and open questions loaded from `questions.csv`.
-   Finishing the quiz reveals the *quiz key number*.
-3. **Lock key** (`/lock`) — enter both numbers to unlock and show the **gift card**.
-
 Players open the app in any browser on the same network: `http://<pi-address>:8080`
+The app guides them through a fixed flow:
+
+1. **Welcome page** (`/`) — shows a configurable name, a picture, and an intro
+   text explaining the game (e.g. that they should write down all numbers).
+   A *Start* button advances to the poem.
+2. **Poem** (`/poem`, step 1) — shows the poem from `poem.md` (markdown
+   formatting is kept) and reveals the *poem key number* at the end.
+3. **Quiz** (`/quiz`, step 2) — multiple-choice and open questions loaded from
+   `questions.csv`. Finishing the quiz shows the score, reveals the *quiz key
+   number*, and directly shows the lock key form.
+4. **Lock key** (step 3) — enter both numbers to unlock and show the **gift card**.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `app.py` | The whole application (single file, stdlib only) |
-| `config.json` | Port, the two key numbers, and the gift card text/code |
-| `poem.txt` | The poem text (plain text, shown as-is) |
+| `config.json` | Port, key numbers, welcome page (name/picture/intro), gift card |
+| `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
+| `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
 | `questions.csv` | Quiz questions, see format below |
 | `poem-quiz-lock.service` | Example systemd unit for autostart at boot |
+
+## Configuration (`config.json`)
+
+```json
+{
+  "port": 8080,
+  "poem_key_number": 7,
+  "quiz_key_number": 25,
+  "welcome": {
+    "name": "Daniel",
+    "picture": "welcome.svg",
+    "intro": "Welcome to this little game!\n\n... **Write down all the numbers** ..."
+  },
+  "gift_card": { "title": "...", "message": "...", "code": "..." }
+}
+```
+
+- `welcome.name` — shown in the welcome title ("Welcome, Daniel!").
+- `welcome.picture` — file name of the picture shown on the welcome page.
+  Put the file next to `app.py`; PNG, JPG, GIF, SVG and WebP are supported.
+- `welcome.intro` — intro text. `\n` makes a line break; `**bold**` and
+  `*italic*` work here too.
+- `poem_key_number` / `quiz_key_number` — the two numbers that unlock the lock.
 
 ## Quiz CSV format
 
@@ -43,8 +73,8 @@ open,In your own words: what is the most important invention of the 20th century
    ```bash
    scp -r poem-quiz-lock pi@<pi-address>:/home/pi/
    ```
-3. Edit `config.json`: set your own key numbers and gift card message/code.
-   Edit `poem.txt` and `questions.csv` to personalize the game.
+3. Edit `config.json`: set your own name, picture, intro text, key numbers and
+   gift card message/code. Edit `poem.md` and `questions.csv` to personalize the game.
 4. Start it:
    ```bash
    cd /home/pi/poem-quiz-lock

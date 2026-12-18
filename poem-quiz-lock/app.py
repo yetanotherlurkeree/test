@@ -4,6 +4,8 @@
 Pure Python 3 standard library: nothing to install, low memory footprint.
 Run:  python3 app.py
 Open: http://<pi-address>:8080
+
+Flow: welcome page -> poem -> quiz -> lock key -> gift card.
 """
 
 import csv
@@ -18,6 +20,15 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
+CONTENT_TYPES = {
+    ".png": "image/png",
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".gif": "image/gif",
+    ".svg": "image/svg+xml",
+    ".webp": "image/webp",
+}
+
 
 def load_config():
     with open(os.path.join(BASE_DIR, "config.json"), encoding="utf-8") as f:
@@ -25,7 +36,7 @@ def load_config():
 
 
 def load_poem():
-    with open(os.path.join(BASE_DIR, "poem.txt"), encoding="utf-8") as f:
+    with open(os.path.join(BASE_DIR, "poem.md"), encoding="utf-8") as f:
         return f.read().strip()
 
 
@@ -90,6 +101,19 @@ def grade_quiz(form):
     return results, score
 
 
+def render_markdown(text):
+    """Small markdown subset: # headings, **bold**, *italic*.
+
+    Line breaks are preserved by the CSS `white-space: pre-line` of the
+    containers that use this, so poems keep their exact formatting.
+    """
+    text = html.escape(text)
+    text = re.sub(r"^# (.+)$", r"<h2>\1</h2>", text, flags=re.M)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", text)
+    text = re.sub(r"\*([^*\n]+)\*", r"<em>\1</em>", text)
+    return text
+
+
 STYLE = """
 * { box-sizing: border-box; }
 body { font-family: Georgia, 'Times New Roman', serif; background: #f4efe6; color: #2b2b2b;
@@ -101,7 +125,11 @@ h2 { font-size: 1.2em; color: #6b4f2a; }
 a { color: #6b4f2a; }
 nav a { display: inline-block; margin: 0.3em 0.6em 0.3em 0; padding: 0.5em 1em;
         background: #6b4f2a; color: #fff; text-decoration: none; border-radius: 8px; }
+.welcome-pic { text-align: center; margin: 0.5em 0 1em; }
+.welcome-pic img { max-width: 220px; width: 55%; height: auto; }
+.intro { white-space: pre-line; }
 .poem { white-space: pre-line; font-style: italic; padding: 0.5em 0; }
+.poem h2 { font-style: normal; }
 .key-number { font-size: 1.4em; font-weight: bold; background: #f0e6d2; border: 1px dashed #6b4f2a;
               border-radius: 8px; padding: 0.6em; text-align: center; margin: 1em 0; }
 .question { border-top: 1px solid #e0d7c3; padding: 1em 0 0.5em; }
@@ -129,15 +157,15 @@ def page(title, body):
         html.escape(title), STYLE, html.escape(title), body)
 
 
-def home_page():
-    body = ("<p>Welcome! Follow the path: read the poem, play the quiz, "
-            "then use the two key numbers to unlock your gift.</p>"
-            "<nav>"
-            "<a href='/poem'>1. Poem</a>"
-            "<a href='/quiz'>2. Quiz</a>"
-            "<a href='/lock'>3. Lock key</a>"
-            "</nav>")
-    return page("Poem, Quiz & Lock", body)
+def welcome_page():
+    welcome = CONFIG.get("welcome", {})
+    name = welcome.get("name", "")
+    title = "Welcome%s!" % (", " + name if name else "")
+    body = ("<div class='welcome-pic'><img src='/picture' alt='Welcome picture'></div>"
+            "<p class='intro'>%s</p>"
+            "<nav><a href='/poem'>Start &rarr;</a></nav>"
+            % render_markdown(welcome.get("intro", "")))
+    return page(title, body)
 
 
 def poem_page():
@@ -145,8 +173,8 @@ def poem_page():
             "<p>Write down this number &mdash; you will need it for the lock:</p>"
             "<div class='key-number'>Poem key number: %d</div>"
             "<nav><a href='/quiz'>Continue to the quiz &rarr;</a></nav>"
-            % (html.escape(POEM), CONFIG["poem_key_number"]))
-    return page("The Poem", body)
+            % (render_markdown(POEM), CONFIG["poem_key_number"]))
+    return page("Step 1: The Poem", body)
 
 
 def quiz_page():
@@ -166,7 +194,20 @@ def quiz_page():
         parts.append("</div>")
     parts.append("<input type='submit' value='Finish quiz'>")
     parts.append("</form>")
-    return page("The Quiz", "".join(parts))
+    return page("Step 2: The Quiz", "".join(parts))
+
+
+def lock_form(error=""):
+    parts = []
+    if error:
+        parts.append("<p class='wrong'>%s</p>" % html.escape(error))
+    parts.append(
+        "<form method='post' action='/lock'>"
+        "<label>Poem key number<br><input type='number' name='poem_number' required></label>"
+        "<label>Quiz key number<br><input type='number' name='quiz_number' required></label>"
+        "<input type='submit' value='Unlock'>"
+        "</form>")
+    return "".join(parts)
 
 
 def quiz_result_page(form):
@@ -182,21 +223,16 @@ def quiz_result_page(form):
     parts.append("<p>Write down this number &mdash; you will need it for the lock:</p>"
                  "<div class='key-number'>Quiz key number: %d</div>"
                  % CONFIG["quiz_key_number"])
-    parts.append("<nav><a href='/lock'>Continue to the lock key &rarr;</a></nav>")
+    parts.append("<h2>Step 3: The Lock Key</h2>"
+                 "<p>Enter both numbers you wrote down to unlock your gift.</p>")
+    parts.append(lock_form())
     return page("Quiz result", "".join(parts))
 
 
 def lock_page(error=""):
-    body = ""
-    if error:
-        body += "<p class='wrong'>%s</p>" % html.escape(error)
-    body += ("<p>Enter the key numbers you collected from the poem and the quiz.</p>"
-             "<form method='post' action='/lock'>"
-             "<label>Poem key number<br><input type='number' name='poem_number' required></label>"
-             "<label>Quiz key number<br><input type='number' name='quiz_number' required></label>"
-             "<input type='submit' value='Unlock'>"
-             "</form>")
-    return page("The Lock Key", body)
+    body = ("<p>Enter the key numbers you collected from the poem and the quiz.</p>"
+            + lock_form(error))
+    return page("Step 3: The Lock Key", body)
 
 
 def gift_card_page():
@@ -222,6 +258,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _send_picture(self):
+        name = os.path.basename(CONFIG.get("welcome", {}).get("picture", ""))
+        ext = os.path.splitext(name)[1].lower()
+        full = os.path.join(BASE_DIR, name)
+        if not name or ext not in CONTENT_TYPES or not os.path.isfile(full):
+            self.send_error(404, "Picture not found")
+            return
+        with open(full, "rb") as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header("Content-Type", CONTENT_TYPES[ext])
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def _read_form(self):
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length).decode("utf-8")
@@ -230,7 +281,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/":
-            self._send(home_page())
+            self._send(welcome_page())
+        elif path == "/picture":
+            self._send_picture()
         elif path == "/poem":
             self._send(poem_page())
         elif path == "/quiz":

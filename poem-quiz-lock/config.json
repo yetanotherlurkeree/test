@@ -2,6 +2,11 @@
   "port": 8080,
   "poem_key_number": 7,
   "quiz_key_number": 25,
+  "welcome": {
+    "name": "Daniel",
+    "picture": "welcome.svg",
+    "intro": "Welcome to this little game!\n\nIt has three steps:\n\n1. Read the poem and write down the number at the end.\n2. Play the quiz and write down that number too.\n3. Enter both numbers at the lock to reveal your gift.\n\n**Write down all the numbers** — you will need them to open the lock!"
+  },
   "gift_card": {
     "title": "A little gift for you",
     "message": "You solved the poem and the quiz. Well done! This card entitles you to one homemade chocolate cake, redeemable whenever you like.",
