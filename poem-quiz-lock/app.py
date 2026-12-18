@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.12-collab"
+APP_VERSION = "2026-12-18.13-collab"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -174,10 +174,10 @@ def render_markdown(text):
 
 STYLE = """
 * { box-sizing: border-box; }
-body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif;
        font-size: 17px; background: #f5f5f7; color: #1d1d1f; margin: 0; padding: 24px 16px;
        line-height: 1.47; -webkit-font-smoothing: antialiased; }
-main { max-width: 640px; margin: 24px auto; background: #ffffff; border-radius: 18px;
+main { max-width: 640px; margin: 24px auto; background: #ffffff; border-radius: 18px; text-align: center;
        padding: 40px 36px; box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
 h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em;
      margin: 0 0 20px; color: #1d1d1f; }
@@ -185,7 +185,7 @@ h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: #1d1d1f;
 p { margin: 0 0 16px; }
 a { color: #0071e3; text-decoration: none; }
 a:hover { text-decoration: underline; }
-nav { margin: 20px 0 8px; }
+nav { margin: 20px 0 8px; text-align: center; }
 nav a { display: inline-block; margin: 6px 8px 6px 0; padding: 12px 24px;
         background: #0071e3; color: #ffffff; border-radius: 980px;
         font-size: 17px; font-weight: 500; text-decoration: none; }
@@ -201,11 +201,12 @@ nav a:hover { background: #0077ed; text-decoration: none; }
 .question { border-top: 1px solid #d2d2d7; padding: 20px 0 8px; }
 .question p { margin: 0 0 16px; font-weight: 600; font-size: 19px; }
 .option-link { display: block; background: #f5f5f7; border-radius: 12px; padding: 14px 18px;
-               margin: 10px 0; text-decoration: none; color: #1d1d1f; font-size: 17px; }
+               margin: 10px 0; text-decoration: none; color: #1d1d1f; font-size: 17px;
+               text-align: center; }
 .option-link:hover { background: #e8e8ed; text-decoration: none; }
-.option-link::after { content: '\203A'; float: right; color: #6e6e73; font-size: 22px; }
 input[type=text], input[type=number] { width: 100%; padding: 12px 14px; font-size: 17px;
         font-family: inherit; border: 1px solid #d2d2d7; border-radius: 12px; margin: 8px 0 16px;
+        text-align: center;
         background: #ffffff; color: #1d1d1f; }
 input[type=text]:focus, input[type=number]:focus { outline: none; border-color: #0071e3;
         box-shadow: 0 0 0 3px rgba(0,113,227,0.25); }
@@ -258,7 +259,7 @@ def page(title, body):
     footer = "<p class='small' style='text-align:center'>&mdash; poem-quiz-lock v%s &mdash;</p>" % APP_VERSION
     return ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-            "<title>%s</title><style>%s</style></head><body><main>"
+            "<title>%s</title><style>%s</style></head><body><main align='center'>"
             "<h1>%s</h1>%s%s</main></body></html>") % (
         html.escape(title), STYLE, html.escape(title), body, footer)
 
