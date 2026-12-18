@@ -41,8 +41,9 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
    - Win by matching in at least **2 of 3 rounds** (`collab.needed`).
    - The collaboration is in the talking *between* rounds: build a shared
      language so you can predict each other.
-   - Every round uses its **own URLs** (`?r=1`, `?r=2`, …) so a caching
-     browser can never show a stale round; picks from stale pages are ignored.
+   - Every game step uses its **own path** (`/collab/round/1/p1`,
+     `/collab/round/1/p2`, …). Round transitions are validated, so stale or
+     repeated links cannot skip rounds, repeat rounds, or erase a pick.
    - Too few matches shows an **animated disappointment GIF**
      (`disappointment.gif`) with a *Try again* button.
    - Win and the **gift card** appears.
