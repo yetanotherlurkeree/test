@@ -95,7 +95,7 @@ GAME_LOCK = threading.Lock()
 GAME = {"attempts_left": 3, "solved": False}
 
 QUIZ_LOCK = threading.Lock()
-QUIZ = {"index": 0, "score": 0, "answered": False, "last_correct": None, "last_expected": ""}
+QUIZ = {"index": 0, "answers": {}}  # index -> (correct, expected)
 
 
 def collab_expected_code():
@@ -113,15 +113,21 @@ def quiz_reset():
     with QUIZ_LOCK:
         QUESTIONS = load_questions()  # pick up CSV changes (e.g. after git pull)
         QUIZ["index"] = 0
-        QUIZ["score"] = 0
-        QUIZ["answered"] = False
-        QUIZ["last_correct"] = None
-        QUIZ["last_expected"] = ""
+        QUIZ["answers"] = {}
 
 
 def quiz_state():
     with QUIZ_LOCK:
-        return dict(QUIZ)
+        index = QUIZ["index"]
+        answers = dict(QUIZ["answers"])
+    correct, expected = answers.get(index, (None, ""))
+    return {
+        "index": index,
+        "score": sum(1 for was_correct, _ in answers.values() if was_correct),
+        "answered": index in answers,
+        "last_correct": correct,
+        "last_expected": expected,
+    }
 
 
 def normalize(text):
@@ -288,9 +294,9 @@ def quiz_feedback_page(state):
                      % html.escape(state["last_expected"]))
     parts.append("</div>")
     last = state["index"] == len(QUESTIONS) - 1
-    parts.append("<form method='post' action='/quiz/next'>"
-                 "<input type='submit' value='%s'>"
-                 "</form>" % ("See result" if last else "Next question"))
+    next_q = state["index"] + 2
+    label = "See result" if last else "Next question"
+    parts.append("<nav><a href='/quiz?q=%d'>%s &rarr;</a></nav>" % (next_q, label))
     return page("Step 2: The Quiz", "".join(parts))
 
 
@@ -306,7 +312,14 @@ def quiz_final_page(state):
     return page("Quiz result", "".join(parts))
 
 
-def quiz_current_page():
+def quiz_current_page(query=None):
+    if query and "q" in query:
+        try:
+            n = int(query["q"][0])
+        except (ValueError, IndexError):
+            n = 1
+        with QUIZ_LOCK:
+            QUIZ["index"] = min(max(n - 1, 0), len(QUESTIONS))
     state = quiz_state()
     if state["index"] >= len(QUESTIONS):
         return quiz_final_page(state)
@@ -421,14 +434,10 @@ class Handler(BaseHTTPRequestHandler):
         data = body.encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         self.wfile.write(data)
-
-    def _redirect(self, location):
-        self.send_response(303)
-        self.send_header("Location", location)
-        self.end_headers()
 
     def _send_asset(self, filename, content_type):
         full = os.path.normpath(os.path.join(BASE_DIR, filename))
@@ -465,10 +474,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/poem":
             self._send(poem_page())
         elif path == "/quiz":
-            self._send(quiz_current_page())
+            query = parse_qs(urlparse(self.path).query)
+            self._send(quiz_current_page(query))
         elif path == "/quiz/restart":
             quiz_reset()
-            self._redirect("/quiz")
+            self._send(quiz_current_page())
         elif path.startswith("/quiz-gif/"):
             parts = path[len("/quiz-gif/"):].split("/")
             if (len(parts) == 2 and parts[0] in ("correct", "incorrect")
@@ -499,21 +509,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/quiz/answer":
             given = (form.get("answer") or [""])[0].strip()
             with QUIZ_LOCK:
-                if not QUIZ["answered"] and QUIZ["index"] < len(QUESTIONS):
-                    correct, expected = grade_question(QUESTIONS[QUIZ["index"]], given)
-                    if correct:
-                        QUIZ["score"] += 1
-                    QUIZ["answered"] = True
-                    QUIZ["last_correct"] = correct
-                    QUIZ["last_expected"] = expected
+                index = QUIZ["index"]
+                if index < len(QUESTIONS) and index not in QUIZ["answers"]:
+                    QUIZ["answers"][index] = grade_question(QUESTIONS[index], given)
             self._send(quiz_current_page())
-        elif path == "/quiz/next":
-            with QUIZ_LOCK:
-                QUIZ["index"] += 1
-                QUIZ["answered"] = False
-                QUIZ["last_correct"] = None
-                QUIZ["last_expected"] = ""
-            self._redirect("/quiz")
         elif path == "/lock":
             poem_number = (form.get("poem_number") or [""])[0].strip()
             quiz_number = (form.get("quiz_number") or [""])[0].strip()
