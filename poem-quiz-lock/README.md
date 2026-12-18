@@ -27,7 +27,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
    feedback **GIF** shows whether it was correct or not (picked at random from
    `gifs/correct/` or `gifs/incorrect/`). There is **no score**: you must
    answer each question **correctly** to advance — a wrong answer shows a
-   *Try again* link back to the same question. Multiple-choice answers are
+   *Try again* link back to the same question (the expected answer stays hidden). Multiple-choice answers are
    **plain links** and open answers use a **GET form** (no POST forms, no
    redirects), so the quiz works in lightweight browsers like Dillo.
    After the quiz you **choose**: play the extra 2-player game, or go straight to the result (gift card).
