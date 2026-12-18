@@ -22,6 +22,8 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
+APP_VERSION = "2026-12-18.3"
+
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
 CONTENT_TYPES = {
@@ -217,11 +219,12 @@ button, input[type=submit] { background: #6b4f2a; color: #fff; border: none; bor
 
 
 def page(title, body):
+    footer = "<p class='small' style='text-align:center'>&mdash; poem-quiz-lock v%s &mdash;</p>" % APP_VERSION
     return ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             "<title>%s</title><style>%s</style></head><body><main>"
-            "<h1>%s</h1>%s</main></body></html>") % (
-        html.escape(title), STYLE, html.escape(title), body)
+            "<h1>%s</h1>%s%s</main></body></html>") % (
+        html.escape(title), STYLE, html.escape(title), body, footer)
 
 
 def score_line(text):
@@ -552,6 +555,7 @@ class Handler(BaseHTTPRequestHandler):
 def main():
     port = int(CONFIG.get("port", 8080))
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    print("poem-quiz-lock version %s" % APP_VERSION)
     print("Serving on port %d. Open http://<this-pi>: %d in a browser." % (port, port))
     print("Questions loaded: %d" % len(QUESTIONS))
     print("Feedback GIFs in %s/: correct=%d incorrect=%d"
