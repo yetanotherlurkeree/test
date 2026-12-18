@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.14-collab"
+APP_VERSION = "2026-12-18.15-turns"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -94,7 +94,7 @@ QUESTIONS = load_questions()
 COLLAB = CONFIG.get("collab", {})
 
 GAME_LOCK = threading.Lock()
-GAME = {"attempts_left": 3, "solved": False}
+GAME = {"turn": 1, "attempts_left": 3, "solved": False}
 
 QUIZ_LOCK = threading.Lock()
 QUIZ = {"index": 0, "answers": {}}  # index -> (correct, expected)
@@ -411,11 +411,10 @@ def collab_lobby_body(note=""):
     if note:
         body += "<p class='correct'>%s</p>" % html.escape(note)
     body += ("<p>%s</p>"
-             "<p><strong>Player 1</strong> opens the first link, <strong>player 2</strong> the "
-             "second &mdash; each on their own device or window. Neither page shows the whole answer: "
-             "you must talk to each other!</p>"
-             "<nav><a href='/collab/p1'>I am player 1</a>"
-             "<a href='/collab/p2'>I am player 2</a></nav>"
+             "<p><strong>Pass &amp; Solve</strong> &mdash; play on this one screen. "
+             "Player 1 and Player 2 take turns looking; the other looks away. "
+             "Nobody sees the whole answer, so you must talk to each other!</p>"
+             "<nav><a href='/collab/turn'>Start game &rarr;</a></nav>"
              "<p class='small'>Attempts left: %d</p>"
              % (html.escape(COLLAB.get("intro", "")), collab_attempts_left()))
     return body
@@ -428,43 +427,57 @@ def collab_lobby_page(note=""):
 def collab_guess_form():
     return ("<form method='get' action='/collab/guess'>"
             "<label>The 4-digit code<br>"
-            "<input type='text' name='code' inputmode='numeric' pattern='[0-9]*' required></label>"
+            "<input type='text' name='code' inputmode='numeric' pattern='[0-9]*'></label>"
             "<input type='submit' value='Try code'>"
             "</form>")
 
 
-def collab_player_page(player):
+def collab_turn_page():
     with GAME_LOCK:
         solved = GAME["solved"]
+        turn = GAME["turn"]
     if solved:
-        body = ("<p>You already solved it together!</p>"
-                "<nav><a href='/collab/gift'>See your gift</a></nav>")
-        return page("Collab game — player %d" % player, body)
+        return gift_card_page()
     parts = ["<p class='attempts'>Attempts left: %d</p>" % collab_attempts_left()]
-    if player == 1:
+    if turn == 1:
+        parts.append("<h2>Player 1 &mdash; Player 2, look away!</h2>"
+                     "<p>You know what the symbols <strong>mean</strong>. Memorize them, "
+                     "then pass the screen.</p>")
         mapping = COLLAB.get("symbols", {})
-        items = "".join("<li>%s = <strong>%s</strong></li>" % (html.escape(s), html.escape(str(d)))
-                        for s, d in mapping.items())
-        parts.append("<p>You know what the symbols <strong>mean</strong>:</p>"
-                     "<ul class='mapping'>%s</ul>" % items)
-        parts.append("<p class='small'>You do not know the order. Ask player 2!</p>")
+        items = "".join("<li>%s = <strong>%s</strong></li>"
+                        % (html.escape(sym), html.escape(str(d)))
+                        for sym, d in mapping.items())
+        parts.append("<ul class='mapping'>%s</ul>" % items)
+        parts.append("<nav><a href='/collab/pass?p=2'>Done &mdash; pass to Player 2 &rarr;</a></nav>")
     else:
-        seq = "".join(html.escape(s) for s in COLLAB.get("code", []))
-        parts.append("<p>You know the <strong>order</strong> of the symbols:</p>"
-                     "<div class='symbols'>%s</div>" % seq)
-        parts.append("<p class='small'>You do not know what they mean. Ask player 1!</p>")
+        parts.append("<h2>Player 2 &mdash; Player 1, look away!</h2>"
+                     "<p>You know the <strong>order</strong> of the symbols. Memorize it, "
+                     "then pass the screen.</p>")
+        seq = "".join(html.escape(sym) for sym in COLLAB.get("code", []))
+        parts.append("<div class='symbols'>%s</div>" % seq)
+        parts.append("<nav><a href='/collab/pass?p=1'>Done &mdash; pass to Player 1 &rarr;</a></nav>")
+    parts.append("<p>Think you know the code? Either player can enter it:</p>")
     parts.append(collab_guess_form())
     parts.append("<nav><a href='/collab'>Back to game info</a></nav>")
-    return page("Collab game — player %d" % player, "".join(parts))
+    return page("Pass & Solve — Player %d" % turn, "".join(parts))
+
+
+def collab_pass_page(player):
+    with GAME_LOCK:
+        GAME["turn"] = player
+    body = ("<h2>Pass the screen to Player %d</h2>"
+            "<p>Player %d: tap below when you are ready. The other player, look away!</p>"
+            "<nav><a href='/collab/turn'>Show Player %d's info &rarr;</a></nav>"
+            % (player, player, player))
+    return page("Pass & Solve", body)
 
 
 def collab_retry_page(left):
     body = ("<p class='wrong'>Wrong code! <strong>%d</strong> attempt%s left.</p>"
             % (left, "" if left == 1 else "s"))
     body += collab_guess_form()
-    body += ("<nav><a href='/collab/p1'>Player 1 page</a>"
-             "<a href='/collab/p2'>Player 2 page</a></nav>")
-    return page("Collab game", body)
+    body += "<nav><a href='/collab/turn'>Back to the game &rarr;</a></nav>"
+    return page("Pass & Solve", body)
 
 
 def disappointment_page():
@@ -585,17 +598,26 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404, "GIF not found")
         elif path == "/collab":
             self._send(collab_lobby_page())
+        elif path == "/collab/turn":
+            self._send(collab_turn_page())
+        elif path == "/collab/pass":
+            query = parse_qs(urlparse(self.path).query)
+            try:
+                player = int((query.get("p") or [""])[0])
+            except ValueError:
+                player = 1
+            if player not in (1, 2):
+                player = 1
+            self._send(collab_pass_page(player))
         elif path == "/collab/guess":
             query = parse_qs(urlparse(self.path).query)
             self._send(collab_guess((query.get("code") or [""])[0]))
         elif path == "/collab/reset":
             with GAME_LOCK:
                 GAME["attempts_left"] = 3
+                GAME["turn"] = 1
+                GAME["solved"] = False
             self._send(collab_lobby_page("New round — you have 3 attempts again."))
-        elif path == "/collab/p1":
-            self._send(collab_player_page(1))
-        elif path == "/collab/p2":
-            self._send(collab_player_page(2))
         elif path == "/collab/gift":
             with GAME_LOCK:
                 solved = GAME["solved"]
@@ -618,6 +640,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/collab/reset":
             with GAME_LOCK:
                 GAME["attempts_left"] = 3
+                GAME["turn"] = 1
+                GAME["solved"] = False
             self._send(collab_lobby_page("New round — you have 3 attempts again."))
         else:
             self._send(page("Not found", "<p>Page not found.</p>"), 404)

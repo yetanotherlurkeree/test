@@ -1,4 +1,4 @@
-# Poem & Quiz Gift Game — with Collab Game
+# Poem & Quiz Gift Game — Pass & Solve (test branch)
 
 A tiny gift-game web app for **Raspberry Pi 1 Model B** (and any other Pi).
 Pure Python 3 standard library — **no dependencies to install**, roughly 20 MB RAM.
@@ -31,19 +31,16 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
    **plain links** and open answers use a **GET form** (no POST forms, no
    redirects), so the quiz works in lightweight browsers like Dillo.
    Finishing the quiz leads straight to the collab game.
-4. **Collab game** (`/collab`, step 3) — the final challenge for **2 players**:
-   - Player 1 opens `/collab/p1` and sees only what the symbols **mean**.
-   - Player 2 opens `/collab/p2` and sees only the **order** of the symbols.
-   - Neither page shows the whole answer, so they **must talk to each other**
-     to work out the 4-digit code. Either player can enter guesses.
+4. **Collab game: Pass & Solve** (`/collab`, step 3) — a turn-based game for
+   **2 players on this one screen**:
+   - Player 1 sees what the symbols **mean**, then passes the screen.
+   - Player 2 sees the **order** of the symbols, then passes back.
+   - "Look away" interstitials keep each player's information secret.
+   - Neither player has the whole answer, so they **must talk** to work out
+     the 4-digit code. Either player can enter guesses.
    - You get **3 attempts** (shared). Three wrong codes show an **animated
-     disappointment GIF** (`disappointment.gif`) with a *Try again* button
-     that starts a new round with 3 fresh attempts.
+     disappointment GIF** (`disappointment.gif`) with a *Try again* button.
    - Solve the code together and the **gift card** appears.
-   The collab game form uses GET as well.
-   Standalone, both players share the Pi screen: open `/collab/p1` and
-   `/collab/p2` in two browser windows. With `host` set to `"0.0.0.0"`,
-   each player can instead use their own device on the network.
 
 ## Files
 
@@ -80,7 +77,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
     "gif_frame_ms": 100
   },
   "collab": {
-    "intro": "One of you sees what the symbols mean...",
+    "intro": "Pass & Solve: take turns on one screen...",
     "symbols": { "★": 3, "🔑": 7, "🎁": 1, "🎂": 8 },
     "code": ["🎂", "★", "🔑", "★"]
   },

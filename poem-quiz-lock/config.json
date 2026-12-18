@@ -14,7 +14,7 @@
     "gif_frame_ms": 100
   },
   "collab": {
-    "intro": "One of you sees what the symbols mean, the other sees their order. Talk to each other — neither of you can solve this alone. You have 3 attempts!",
+    "intro": "Pass & Solve: one of you sees what the symbols mean, the other sees their order. Take turns on this one screen and talk to each other — neither of you can solve this alone. You have 3 attempts!",
     "symbols": {
       "★": 3,
       "🔑": 7,
