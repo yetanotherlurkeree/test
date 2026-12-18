@@ -5,7 +5,7 @@
   "welcome": {
     "name": "Daniel",
     "picture": "welcome.svg",
-    "intro": "Welcome to this little game!\n\nIt has four steps:\n\n1. Read the poem and write down the number at the end.\n2. Play the quiz and write down that number too.\n3. Enter both numbers at the lock.\n4. Win the collab game together to reveal your gift.\n\n**Write down all the numbers** — you will need them to open the lock!"
+    "intro": "Welcome to this little game!\n\nIt has three steps:\n\n1. Read the poem and write down the number at the end.\n2. Play the quiz and write down that number too.\n3. Enter both numbers at the lock to reveal your gift.\n\n**Write down all the numbers** — you will need them to open the lock!"
   },
   "quiz": {
     "questions_file": "questions.csv",
@@ -13,16 +13,6 @@
     "gif_max_size": 128,
     "gif_max_frames": 24,
     "gif_frame_ms": 100
-  },
-  "collab": {
-    "intro": "One of you sees what the symbols mean, the other sees their order. Talk to each other — neither of you can solve this alone. You have 3 attempts!",
-    "symbols": {
-      "★": 3,
-      "🔑": 7,
-      "🎁": 1,
-      "🎂": 8
-    },
-    "code": ["🎂", "★", "🔑", "★"]
   },
   "gift_card": {
     "title": "A little gift for you",

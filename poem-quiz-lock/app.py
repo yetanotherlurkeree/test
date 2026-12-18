@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Poem, quiz, lock-key and collab-game web app for Raspberry Pi 1 Model B.
+"""Poem, quiz and lock-key web app for Raspberry Pi 1 Model B.
 
 Pure Python 3 standard library: nothing to install, low memory footprint.
 Run:  python3 app.py
 Open: http://<pi-address>:8080
 
-Flow: welcome page -> poem -> quiz -> lock key -> collab game -> gift card.
+Flow: welcome page -> poem -> quiz -> lock key -> gift card.
 The quiz asks one question at a time, shows a feedback GIF after every
 answer (gifs/correct/ or gifs/incorrect/) and always displays the score.
+The optional 2-player collab game lives on the separate `collab` branch.
 """
 
 import csv
@@ -22,7 +23,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.3"
+APP_VERSION = "2026-12-18.4"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -91,23 +92,9 @@ def feedback_gifs(kind):
 CONFIG = load_config()
 POEM = load_poem()
 QUESTIONS = load_questions()
-COLLAB = CONFIG.get("collab", {})
-
-GAME_LOCK = threading.Lock()
-GAME = {"attempts_left": 3, "solved": False}
 
 QUIZ_LOCK = threading.Lock()
 QUIZ = {"index": 0, "answers": {}}  # index -> (correct, expected)
-
-
-def collab_expected_code():
-    mapping = COLLAB.get("symbols", {})
-    return "".join(str(mapping.get(s, "?")) for s in COLLAB.get("code", []))
-
-
-def collab_attempts_left():
-    with GAME_LOCK:
-        return GAME["attempts_left"]
 
 
 def quiz_reset():
@@ -204,16 +191,10 @@ button, input[type=submit] { background: #6b4f2a; color: #fff; border: none; bor
 .gift-code { font-family: monospace; font-size: 1.5em; letter-spacing: 0.1em;
              background: #fff; border: 1px dashed #6b4f2a; border-radius: 8px;
              padding: 0.5em; margin: 0.8em 0; }
-.symbols { font-size: 2.2em; letter-spacing: 0.25em; text-align: center; padding: 0.4em 0; }
-.mapping { font-size: 1.4em; text-align: center; list-style: none; padding: 0; }
-.mapping li { padding: 0.15em 0; }
-.attempts { text-align: center; font-weight: bold; }
 .score { text-align: center; font-weight: bold; background: #f0e6d2; border-radius: 8px;
          padding: 0.4em; margin: 0.5em 0; }
 .feedback { text-align: center; }
 .feedback img { width: 96px; height: 96px; }
-.disappointed { text-align: center; }
-.disappointed img { width: 200px; max-width: 80%; }
 .small { font-size: 0.85em; color: #777; }
 """
 
@@ -309,7 +290,7 @@ def quiz_final_page(state):
                  "<div class='key-number'>Quiz key number: %d</div>"
                  % CONFIG["quiz_key_number"])
     parts.append("<h2>Step 3: The Lock Key</h2>"
-                 "<p>Enter both numbers you wrote down to unlock the next challenge.</p>")
+                 "<p>Enter both numbers you wrote down to unlock your gift.</p>")
     parts.append(lock_form())
     parts.append("<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
     return page("Quiz result", "".join(parts))
@@ -350,77 +331,9 @@ def lock_page(error=""):
     return page("Step 3: The Lock Key", body)
 
 
-def collab_lobby_page(note=""):
-    body = ""
-    if note:
-        body += "<p class='correct'>%s</p>" % html.escape(note)
-    body += ("<p>%s</p>"
-             "<p><strong>Player 1</strong> opens the first link, <strong>player 2</strong> the "
-             "second &mdash; each on their own phone. Neither page shows the whole answer: "
-             "you must talk to each other!</p>"
-             "<nav><a href='/collab/p1'>I am player 1</a>"
-             "<a href='/collab/p2'>I am player 2</a></nav>"
-             "<p class='small'>Attempts left: %d</p>"
-             % (html.escape(COLLAB.get("intro", "")), collab_attempts_left()))
-    return page("Step 4: The Collab Game", body)
-
-
-def collab_guess_form():
-    return ("<form method='post' action='/collab/guess'>"
-            "<label>The 4-digit code<br>"
-            "<input type='text' name='code' inputmode='numeric' pattern='[0-9]*' required></label>"
-            "<input type='submit' value='Try code'>"
-            "</form>")
-
-
-def collab_player_page(player):
-    with GAME_LOCK:
-        solved = GAME["solved"]
-    if solved:
-        body = ("<p>You already solved it together!</p>"
-                "<nav><a href='/collab/gift'>See your gift</a></nav>")
-        return page("Collab game — player %d" % player, body)
-    parts = ["<p class='attempts'>Attempts left: %d</p>" % collab_attempts_left()]
-    if player == 1:
-        mapping = COLLAB.get("symbols", {})
-        items = "".join("<li>%s = <strong>%s</strong></li>" % (html.escape(s), html.escape(str(d)))
-                        for s, d in mapping.items())
-        parts.append("<p>You know what the symbols <strong>mean</strong>:</p>"
-                     "<ul class='mapping'>%s</ul>" % items)
-        parts.append("<p class='small'>You do not know the order. Ask player 2!</p>")
-    else:
-        seq = "".join(html.escape(s) for s in COLLAB.get("code", []))
-        parts.append("<p>You know the <strong>order</strong> of the symbols:</p>"
-                     "<div class='symbols'>%s</div>" % seq)
-        parts.append("<p class='small'>You do not know what they mean. Ask player 1!</p>")
-    parts.append(collab_guess_form())
-    parts.append("<nav><a href='/collab'>Back to game info</a></nav>")
-    return page("Collab game — player %d" % player, "".join(parts))
-
-
-def collab_retry_page(left):
-    body = ("<p class='wrong'>Wrong code! <strong>%d</strong> attempt%s left.</p>"
-            % (left, "" if left == 1 else "s"))
-    body += collab_guess_form()
-    body += ("<nav><a href='/collab/p1'>Player 1 page</a>"
-             "<a href='/collab/p2'>Player 2 page</a></nav>")
-    return page("Collab game", body)
-
-
-def disappointment_page():
-    body = ("<div class='disappointed'>"
-            "<img src='/disappointment.gif' alt='A sad face shedding a tear'>"
-            "</div>"
-            "<p>Three wrong codes&hellip; the gift stays locked. Or does it?</p>"
-            "<form method='post' action='/collab/reset'>"
-            "<input type='submit' value='Try again (3 new attempts)'>"
-            "</form>")
-    return page("Oh no...", body)
-
-
 def gift_card_page():
     card = CONFIG["gift_card"]
-    body = ("<p>You solved it together &mdash; the lock clicks open. Congratulations!</p>"
+    body = ("<p>The lock clicks open. Congratulations!</p>"
             "<div class='gift-card'>"
             "<h2>%s</h2>"
             "<p>%s</p>"
@@ -491,18 +404,6 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_error(404, "GIF not found")
         elif path == "/lock":
             self._send(lock_page())
-        elif path == "/collab":
-            self._send(collab_lobby_page())
-        elif path == "/collab/p1":
-            self._send(collab_player_page(1))
-        elif path == "/collab/p2":
-            self._send(collab_player_page(2))
-        elif path == "/collab/gift":
-            with GAME_LOCK:
-                solved = GAME["solved"]
-            self._send(gift_card_page() if solved else collab_lobby_page())
-        elif path == "/disappointment.gif":
-            self._send_asset("disappointment.gif", "image/gif")
         else:
             self._send(page("Not found", "<p>Page not found.</p><nav><a href='/'>Home</a></nav>"), 404)
 
@@ -521,30 +422,9 @@ class Handler(BaseHTTPRequestHandler):
             quiz_number = (form.get("quiz_number") or [""])[0].strip()
             if (poem_number == str(CONFIG["poem_key_number"])
                     and quiz_number == str(CONFIG["quiz_key_number"])):
-                self._send(collab_lobby_page())
+                self._send(gift_card_page())
             else:
                 self._send(lock_page("Those numbers do not unlock the lock. Try again."))
-        elif path == "/collab/guess":
-            guess = (form.get("code") or [""])[0].strip()
-            with GAME_LOCK:
-                if GAME["solved"] or guess == collab_expected_code():
-                    GAME["solved"] = True
-                    solved = True
-                    left = GAME["attempts_left"]
-                else:
-                    GAME["attempts_left"] -= 1
-                    solved = False
-                    left = GAME["attempts_left"]
-            if solved:
-                self._send(gift_card_page())
-            elif left > 0:
-                self._send(collab_retry_page(left))
-            else:
-                self._send(disappointment_page())
-        elif path == "/collab/reset":
-            with GAME_LOCK:
-                GAME["attempts_left"] = 3
-            self._send(collab_lobby_page("New round — you have 3 attempts again."))
         else:
             self._send(page("Not found", "<p>Page not found.</p>"), 404)
 
