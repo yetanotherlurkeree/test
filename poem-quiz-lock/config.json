@@ -1,11 +1,9 @@
 {
   "port": 8080,
-  "poem_key_number": 7,
-  "quiz_key_number": 25,
   "welcome": {
     "name": "Daniel",
     "picture": "welcome.svg",
-    "intro": "Welcome to this little game!\n\nIt has four steps:\n\n1. Read the poem and write down the number at the end.\n2. Play the quiz and write down that number too.\n3. Enter both numbers at the lock.\n4. Win the collab game together to reveal your gift.\n\n**Write down all the numbers** — you will need them to open the lock!"
+    "intro": "Welcome to this little game!\n\nIt has three steps:\n\n1. Read the poem.\n2. Play the quiz.\n3. Win the collab game together to reveal your gift.\n\n**Good luck!**"
   },
   "quiz": {
     "questions_file": "questions.csv",

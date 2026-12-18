@@ -5,7 +5,7 @@ Pure Python 3 standard library: nothing to install, low memory footprint.
 Run:  python3 app.py
 Open: http://<pi-address>:8080
 
-Flow: welcome page -> poem -> quiz -> lock key -> collab game -> gift card.
+Flow: welcome page -> poem -> quiz -> collab game -> gift card.
 The quiz asks one question at a time, shows a feedback GIF after every
 answer (gifs/correct/ or gifs/incorrect/) and always displays the score.
 """
@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.8-collab"
+APP_VERSION = "2026-12-18.9-collab"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -189,8 +189,6 @@ nav a { display: inline-block; margin: 0.3em 0.6em 0.3em 0; padding: 0.5em 1em;
 .intro { white-space: pre-line; }
 .poem { white-space: pre-line; font-style: italic; padding: 0.5em 0; }
 .poem h2 { font-style: normal; }
-.key-number { font-size: 1.4em; font-weight: bold; background: #f0e6d2; border: 1px dashed #6b4f2a;
-              border-radius: 8px; padding: 0.6em; text-align: center; margin: 1em 0; }
 .question { border-top: 1px solid #e0d7c3; padding: 1em 0 0.5em; }
 .question p { margin: 0 0 0.5em; font-weight: bold; }
 .option-link { display: block; background: #f0e6d2; border: 1px solid #c9bda3;
@@ -246,10 +244,8 @@ def welcome_page():
 
 def poem_page():
     body = ("<div class='poem'>%s</div>"
-            "<p>Write down this number &mdash; you will need it for the lock:</p>"
-            "<div class='key-number'>Poem key number: %d</div>"
             "<nav><a href='/quiz/restart'>Continue to the quiz &rarr;</a></nav>"
-            % (render_markdown(POEM), CONFIG["poem_key_number"]))
+            % render_markdown(POEM))
     return page("Step 1: The Poem", body)
 
 
@@ -310,15 +306,10 @@ def quiz_feedback_page(state):
 
 
 def quiz_final_page(state):
-    parts = [score_line("Quiz finished &mdash; final %s" % quiz_score_text(state))]
-    parts.append("<p>Write down this number &mdash; you will need it for the lock:</p>"
-                 "<div class='key-number'>Quiz key number: %d</div>"
-                 % CONFIG["quiz_key_number"])
-    parts.append("<h2>Step 3: The Lock Key</h2>"
-                 "<p>Enter both numbers you wrote down to unlock the next challenge.</p>")
-    parts.append(lock_form())
-    parts.append("<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
-    return page("Quiz result", "".join(parts))
+    body = (score_line("Quiz finished &mdash; final %s" % quiz_score_text(state))
+            + collab_lobby_body()
+            + "<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
+    return page("Step 3: The Collab Game", body)
 
 
 def quiz_answer(q_text, given):
@@ -359,26 +350,7 @@ def quiz_current_page(query=None):
     return quiz_question_page(state)
 
 
-def lock_form(error=""):
-    parts = []
-    if error:
-        parts.append("<p class='wrong'>%s</p>" % html.escape(error))
-    parts.append(
-        "<form method='get' action='/lock'>"
-        "<label>Poem key number<br><input type='number' name='poem_number' required></label>"
-        "<label>Quiz key number<br><input type='number' name='quiz_number' required></label>"
-        "<input type='submit' value='Unlock'>"
-        "</form>")
-    return "".join(parts)
-
-
-def lock_page(error=""):
-    body = ("<p>Enter the key numbers you collected from the poem and the quiz.</p>"
-            + lock_form(error))
-    return page("Step 3: The Lock Key", body)
-
-
-def collab_lobby_page(note=""):
+def collab_lobby_body(note=""):
     body = ""
     if note:
         body += "<p class='correct'>%s</p>" % html.escape(note)
@@ -390,7 +362,11 @@ def collab_lobby_page(note=""):
              "<a href='/collab/p2'>I am player 2</a></nav>"
              "<p class='small'>Attempts left: %d</p>"
              % (html.escape(COLLAB.get("intro", "")), collab_attempts_left()))
-    return page("Step 4: The Collab Game", body)
+    return body
+
+
+def collab_lobby_page(note=""):
+    return page("Step 3: The Collab Game", collab_lobby_body(note))
 
 
 def collab_guess_form():
@@ -448,7 +424,7 @@ def disappointment_page():
 
 def gift_card_page():
     card = CONFIG["gift_card"]
-    body = ("<p>You solved it together &mdash; the lock clicks open. Congratulations!</p>"
+    body = ("<p>You solved it together. Congratulations!</p>"
             "<div class='gift-card'>"
             "<h2>%s</h2>"
             "<p>%s</p>"
@@ -457,16 +433,7 @@ def gift_card_page():
             "</div>"
             "<nav><a href='/'>Back to start</a></nav>"
             % (html.escape(card["title"]), html.escape(card["message"]), html.escape(card["code"])))
-    return page("Unlocked!", body)
-
-
-def lock_answer(poem_number, quiz_number):
-    poem_number = poem_number.strip()
-    quiz_number = quiz_number.strip()
-    if (poem_number == str(CONFIG["poem_key_number"])
-            and quiz_number == str(CONFIG["quiz_key_number"])):
-        return collab_lobby_page()
-    return lock_page("Those numbers do not unlock the lock. Try again.")
+    return page("Your gift!", body)
 
 
 def collab_guess(code):
@@ -550,13 +517,6 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_asset(os.path.join(quiz_gifs_folder(), parts[0], parts[1]), "image/gif")
             else:
                 self.send_error(404, "GIF not found")
-        elif path == "/lock":
-            query = parse_qs(urlparse(self.path).query)
-            if "poem_number" in query or "quiz_number" in query:
-                self._send(lock_answer((query.get("poem_number") or [""])[0],
-                                       (query.get("quiz_number") or [""])[0]))
-            else:
-                self._send(lock_page())
         elif path == "/collab":
             self._send(collab_lobby_page())
         elif path == "/collab/guess":
@@ -587,9 +547,6 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/quiz/answer":
             self._send(quiz_answer((form.get("q") or [""])[0],
                                    (form.get("answer") or [""])[0]))
-        elif path == "/lock":
-            self._send(lock_answer((form.get("poem_number") or [""])[0],
-                                   (form.get("quiz_number") or [""])[0]))
         elif path == "/collab/guess":
             self._send(collab_guess((form.get("code") or [""])[0]))
         elif path == "/collab/reset":

@@ -1,4 +1,4 @@
-# Poem, Quiz & Lock Key
+# Poem & Quiz Gift Game — with Collab Game
 
 A tiny gift-game web app for **Raspberry Pi 1 Model B** (and any other Pi).
 Pure Python 3 standard library — **no dependencies to install**, roughly 20 MB RAM.
@@ -9,23 +9,20 @@ Players open the app in any browser on the same network: `http://<pi-address>:80
 The app guides them through a fixed flow:
 
 1. **Welcome page** (`/`) — shows a configurable name, a picture, and an intro
-   text explaining the game (e.g. that they should write down all numbers).
-   A *Start* button advances to the poem.
+   text explaining the game. A *Start* button advances to the poem.
 2. **Poem** (`/poem`, step 1) — shows the poem from `poem.md` (markdown
-   formatting is kept) and reveals the *poem key number* at the end.
+   formatting is kept).
 3. **Quiz** (`/quiz`, step 2) — **one question at a time**, loaded from
    `questions.csv` (multiple-choice and open). After **every** answer a
    feedback **GIF** shows whether it was correct or not (picked at random from
    `gifs/correct/` or `gifs/incorrect/`), and the **score is always shown** at
    the top of every quiz page. Refreshing or re-submitting the same answer
    never changes the score; answering again with a different answer updates
-   the result. Finishing the quiz reveals the *quiz key number* and
-   directly shows the lock key form. Multiple-choice answers are **plain
-   links** and open answers use a **GET form** (no POST forms, no redirects),
-   so the quiz works in lightweight browsers like Dillo. The lock key and
-   collab game forms use GET as well.
-4. **Lock key** (step 3) — enter both numbers to open the **collab game**.
-5. **Collab game** (`/collab`, step 4) — the final challenge for **2 players**:
+   the result. Multiple-choice answers are **plain links** and open answers
+   use a **GET form** (no POST forms, no redirects), so the quiz works in
+   lightweight browsers like Dillo. Finishing the quiz shows the final score
+   and leads straight to the collab game.
+4. **Collab game** (`/collab`, step 3) — the final challenge for **2 players**:
    - Player 1 opens `/collab/p1` and sees only what the symbols **mean**.
    - Player 2 opens `/collab/p2` and sees only the **order** of the symbols.
    - Neither page shows the whole answer, so they **must talk to each other**
@@ -34,13 +31,14 @@ The app guides them through a fixed flow:
      disappointment GIF** (`disappointment.gif`) with a *Try again* button
      that starts a new round with 3 fresh attempts.
    - Solve the code together and the **gift card** appears.
+   The collab game form uses GET as well.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `app.py` | The whole application (single file, stdlib only) |
-| `config.json` | Port, key numbers, welcome page, collab game, gift card |
+| `config.json` | Port, welcome page, quiz settings, collab game, gift card |
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
 | `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
 | `disappointment.gif` | Animated GIF shown after 3 wrong collab-game codes (replace with your own) |
@@ -54,12 +52,10 @@ The app guides them through a fixed flow:
 ```json
 {
   "port": 8080,
-  "poem_key_number": 7,
-  "quiz_key_number": 25,
   "welcome": {
     "name": "Daniel",
     "picture": "welcome.svg",
-    "intro": "Welcome to this little game!\n\n... **Write down all the numbers** ..."
+    "intro": "Welcome to this little game!\n\n... **Good luck!** ..."
   },
   "quiz": {
     "questions_file": "questions.csv",
@@ -82,7 +78,6 @@ The app guides them through a fixed flow:
   Put the file next to `app.py`; PNG, JPG, GIF, SVG and WebP are supported.
 - `welcome.intro` — intro text. `\n` makes a line break; `**bold**` and
   `*italic*` work here too.
-- `poem_key_number` / `quiz_key_number` — the two numbers that open the lock.
 - `quiz.questions_file` — CSV file with the quiz questions, in the project
   folder (default `questions.csv`).
 - `quiz.gifs_folder` — folder containing the `correct/` and `incorrect/`
@@ -151,8 +146,8 @@ open,In your own words: what is the most important invention of the 20th century
    ```bash
    scp -r poem-quiz-lock pi@<pi-address>:/home/pi/
    ```
-3. Edit `config.json`: set your own name, picture, intro text, key numbers,
-   collab puzzle and gift card message/code. Edit `poem.md` and `questions.csv`
+3. Edit `config.json`: set your own name, picture, intro text, collab puzzle
+   and gift card message/code. Edit `poem.md` and `questions.csv`
    to personalize the game.
 4. Start it:
    ```bash
