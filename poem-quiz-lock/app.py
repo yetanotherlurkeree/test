@@ -23,7 +23,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.6"
+APP_VERSION = "2026-12-18.7"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -341,7 +341,7 @@ def lock_form(error=""):
     if error:
         parts.append("<p class='wrong'>%s</p>" % html.escape(error))
     parts.append(
-        "<form method='post' action='/lock'>"
+        "<form method='get' action='/lock'>"
         "<label>Poem key number<br><input type='number' name='poem_number' required></label>"
         "<label>Quiz key number<br><input type='number' name='quiz_number' required></label>"
         "<input type='submit' value='Unlock'>"
@@ -367,6 +367,15 @@ def gift_card_page():
             "<nav><a href='/'>Back to start</a></nav>"
             % (html.escape(card["title"]), html.escape(card["message"]), html.escape(card["code"])))
     return page("Unlocked!", body)
+
+
+def lock_answer(poem_number, quiz_number):
+    poem_number = poem_number.strip()
+    quiz_number = quiz_number.strip()
+    if (poem_number == str(CONFIG["poem_key_number"])
+            and quiz_number == str(CONFIG["quiz_key_number"])):
+        return gift_card_page()
+    return lock_page("Those numbers do not unlock the lock. Try again.")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -433,7 +442,12 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self.send_error(404, "GIF not found")
         elif path == "/lock":
-            self._send(lock_page())
+            query = parse_qs(urlparse(self.path).query)
+            if "poem_number" in query or "quiz_number" in query:
+                self._send(lock_answer((query.get("poem_number") or [""])[0],
+                                       (query.get("quiz_number") or [""])[0]))
+            else:
+                self._send(lock_page())
         else:
             self._send(page("Not found", "<p>Page not found.</p><nav><a href='/'>Home</a></nav>"), 404)
 
@@ -446,13 +460,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(quiz_answer((form.get("q") or [""])[0],
                                    (form.get("answer") or [""])[0]))
         elif path == "/lock":
-            poem_number = (form.get("poem_number") or [""])[0].strip()
-            quiz_number = (form.get("quiz_number") or [""])[0].strip()
-            if (poem_number == str(CONFIG["poem_key_number"])
-                    and quiz_number == str(CONFIG["quiz_key_number"])):
-                self._send(gift_card_page())
-            else:
-                self._send(lock_page("Those numbers do not unlock the lock. Try again."))
+            self._send(lock_answer((form.get("poem_number") or [""])[0],
+                                   (form.get("quiz_number") or [""])[0]))
         else:
             self._send(page("Not found", "<p>Page not found.</p>"), 404)
 

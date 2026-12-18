@@ -21,7 +21,8 @@ The app guides them through a fixed flow:
    changes the score. Finishing the quiz reveals the *quiz key number* and
    directly shows the lock key form. Multiple-choice answers are **plain
    links** and open answers use a **GET form** (no POST forms, no redirects),
-   so the quiz works in lightweight browsers like Dillo.
+   so the quiz works in lightweight browsers like Dillo. The lock key form
+   uses GET as well.
 4. **Lock key** (step 3) — enter both numbers to unlock and show the
    **gift card**.
 
