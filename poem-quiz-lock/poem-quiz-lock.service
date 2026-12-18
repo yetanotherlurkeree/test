@@ -1,0 +1,14 @@
+[Unit]
+Description=Poem Quiz Lock gift app
+After=network.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/poem-quiz-lock
+ExecStart=/usr/bin/python3 /home/pi/poem-quiz-lock/app.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
