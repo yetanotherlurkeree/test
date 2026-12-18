@@ -23,7 +23,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.7"
+APP_VERSION = "2026-12-18.8"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -314,7 +314,11 @@ def quiz_answer(q_text, given):
         if q >= 1:
             QUIZ["index"] = min(max(q - 1, 0), len(QUESTIONS))
         index = QUIZ["index"]
-        if index < len(QUESTIONS) and index not in QUIZ["answers"]:
+        if index < len(QUESTIONS):
+            # Always grade the latest answer: the score is derived from one
+            # stored result per question, so re-grading cannot double-count.
+            # Re-submitting the same answer is idempotent; a different answer
+            # correctly updates the result and the score.
             QUIZ["answers"][index] = grade_question(QUESTIONS[index], given)
     print("quiz answer: q=%d index=%d given=%r" % (q, index, given), flush=True)
     return quiz_current_page()
