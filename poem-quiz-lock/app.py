@@ -6,12 +6,15 @@ Run:  python3 app.py
 Open: http://<pi-address>:8080
 
 Flow: welcome page -> poem -> quiz -> lock key -> collab game -> gift card.
+The quiz asks one question at a time, shows a feedback GIF after every
+answer (img/correct/ or img/incorrect/) and always displays the score.
 """
 
 import csv
 import html
 import json
 import os
+import random
 import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -62,13 +65,29 @@ def load_questions():
     return questions
 
 
+def load_feedback_gifs():
+    """Feedback GIFs: img/correct/ and img/incorrect/, one picked per answer."""
+    gifs = {}
+    for kind in ("correct", "incorrect"):
+        folder = os.path.join(BASE_DIR, "img", kind)
+        if os.path.isdir(folder):
+            gifs[kind] = sorted(f for f in os.listdir(folder) if f.lower().endswith(".gif"))
+        else:
+            gifs[kind] = []
+    return gifs
+
+
 CONFIG = load_config()
 POEM = load_poem()
 QUESTIONS = load_questions()
 COLLAB = CONFIG.get("collab", {})
+FEEDBACK_GIFS = load_feedback_gifs()
 
 GAME_LOCK = threading.Lock()
 GAME = {"attempts_left": 3, "solved": False}
+
+QUIZ_LOCK = threading.Lock()
+QUIZ = {"index": 0, "score": 0, "answered": False, "last_correct": None, "last_expected": ""}
 
 
 def collab_expected_code():
@@ -79,6 +98,20 @@ def collab_expected_code():
 def collab_attempts_left():
     with GAME_LOCK:
         return GAME["attempts_left"]
+
+
+def quiz_reset():
+    with QUIZ_LOCK:
+        QUIZ["index"] = 0
+        QUIZ["score"] = 0
+        QUIZ["answered"] = False
+        QUIZ["last_correct"] = None
+        QUIZ["last_expected"] = ""
+
+
+def quiz_state():
+    with QUIZ_LOCK:
+        return dict(QUIZ)
 
 
 def normalize(text):
@@ -98,22 +131,15 @@ def open_answer_correct(expected, given):
     return all(w in given_norm for w in key_words)
 
 
-def grade_quiz(form):
-    """Return (results, score). results: list of (question, given, correct, expected)."""
-    results = []
-    score = 0
-    for i, q in enumerate(QUESTIONS):
-        given = (form.get("q%d" % i) or [""])[0].strip()
-        if q["type"] == "mc":
-            correct = given.upper() == q["answer"].upper()
-            expected = "%s. %s" % (q["answer"].upper(), q["options"].get(q["answer"].upper(), ""))
-        else:
-            correct = open_answer_correct(q["answer"], given)
-            expected = q["answer"]
-        if correct:
-            score += 1
-        results.append((q, given, correct, expected))
-    return results, score
+def grade_question(q, given):
+    """Return (correct, expected_answer_text) for one question."""
+    if q["type"] == "mc":
+        correct = given.upper() == q["answer"].upper()
+        expected = "%s. %s" % (q["answer"].upper(), q["options"].get(q["answer"].upper(), ""))
+    else:
+        correct = open_answer_correct(q["answer"], given)
+        expected = q["answer"]
+    return correct, expected
 
 
 def render_markdown(text):
@@ -164,6 +190,10 @@ button, input[type=submit] { background: #6b4f2a; color: #fff; border: none; bor
 .mapping { font-size: 1.4em; text-align: center; list-style: none; padding: 0; }
 .mapping li { padding: 0.15em 0; }
 .attempts { text-align: center; font-weight: bold; }
+.score { text-align: center; font-weight: bold; background: #f0e6d2; border-radius: 8px;
+         padding: 0.4em; margin: 0.5em 0; }
+.feedback { text-align: center; }
+.feedback img { width: 96px; height: 96px; }
 .disappointed { text-align: center; }
 .disappointed img { width: 200px; max-width: 80%; }
 .small { font-size: 0.85em; color: #777; }
@@ -176,6 +206,10 @@ def page(title, body):
             "<title>%s</title><style>%s</style></head><body><main>"
             "<h1>%s</h1>%s</main></body></html>") % (
         html.escape(title), STYLE, html.escape(title), body)
+
+
+def score_line(text):
+    return "<p class='score'>%s</p>" % text
 
 
 def welcome_page():
@@ -193,29 +227,82 @@ def poem_page():
     body = ("<div class='poem'>%s</div>"
             "<p>Write down this number &mdash; you will need it for the lock:</p>"
             "<div class='key-number'>Poem key number: %d</div>"
-            "<nav><a href='/quiz'>Continue to the quiz &rarr;</a></nav>"
+            "<nav><a href='/quiz/restart'>Continue to the quiz &rarr;</a></nav>"
             % (render_markdown(POEM), CONFIG["poem_key_number"]))
     return page("Step 1: The Poem", body)
 
 
-def quiz_page():
-    parts = ["<form method='post' action='/quiz'>"]
-    for i, q in enumerate(QUESTIONS):
-        parts.append("<div class='question'><p>%d. %s</p>" % (i + 1, html.escape(q["question"])))
-        if q["type"] == "mc":
-            for letter in ("A", "B", "C", "D"):
-                text = q["options"].get(letter)
-                if not text:
-                    continue
-                parts.append(
-                    "<label class='option'><input type='radio' name='q%d' value='%s' required> "
-                    "%s. %s</label>" % (i, letter, letter, html.escape(text)))
-        else:
-            parts.append("<input type='text' name='q%d' placeholder='Your answer...' required>" % i)
-        parts.append("</div>")
-    parts.append("<input type='submit' value='Finish quiz'>")
-    parts.append("</form>")
+def quiz_score_text(state):
+    return "Score: <strong>%d / %d</strong>" % (state["score"], len(QUESTIONS))
+
+
+def quiz_question_page(state):
+    index = state["index"]
+    q = QUESTIONS[index]
+    parts = [score_line("Question %d of %d &mdash; %s"
+                        % (index + 1, len(QUESTIONS), quiz_score_text(state)))]
+    parts.append("<div class='question'><p>%s</p>" % html.escape(q["question"]))
+    parts.append("<form method='post' action='/quiz/answer'>")
+    if q["type"] == "mc":
+        for letter in ("A", "B", "C", "D"):
+            text = q["options"].get(letter)
+            if not text:
+                continue
+            parts.append(
+                "<label class='option'><input type='radio' name='answer' value='%s' required> "
+                "%s. %s</label>" % (letter, letter, html.escape(text)))
+    else:
+        parts.append("<input type='text' name='answer' placeholder='Your answer...' required>")
+    parts.append("<input type='submit' value='Answer'>")
+    parts.append("</form></div>")
+    parts.append("<p class='small'><a href='/quiz/restart'>Restart quiz</a></p>")
     return page("Step 2: The Quiz", "".join(parts))
+
+
+def quiz_feedback_page(state):
+    correct = state["last_correct"]
+    kind = "correct" if correct else "incorrect"
+    gifs = FEEDBACK_GIFS.get(kind) or []
+    parts = [score_line("Question %d of %d &mdash; %s"
+                        % (state["index"] + 1, len(QUESTIONS), quiz_score_text(state)))]
+    parts.append("<div class='feedback'>")
+    if gifs:
+        gif = random.choice(gifs)
+        parts.append("<img src='/quiz-gif/%s/%s' alt='%s'>"
+                     % (kind, html.escape(gif), "Correct" if correct else "Incorrect"))
+    if correct:
+        parts.append("<p class='correct'><strong>Correct! Well done!</strong></p>")
+    else:
+        parts.append("<p class='wrong'><strong>Incorrect!</strong></p>")
+        parts.append("<p class='small'>Expected answer: %s</p>"
+                     % html.escape(state["last_expected"]))
+    parts.append("</div>")
+    last = state["index"] == len(QUESTIONS) - 1
+    parts.append("<form method='post' action='/quiz/next'>"
+                 "<input type='submit' value='%s'>"
+                 "</form>" % ("See result" if last else "Next question"))
+    return page("Step 2: The Quiz", "".join(parts))
+
+
+def quiz_final_page(state):
+    parts = [score_line("Quiz finished &mdash; final %s" % quiz_score_text(state))]
+    parts.append("<p>Write down this number &mdash; you will need it for the lock:</p>"
+                 "<div class='key-number'>Quiz key number: %d</div>"
+                 % CONFIG["quiz_key_number"])
+    parts.append("<h2>Step 3: The Lock Key</h2>"
+                 "<p>Enter both numbers you wrote down to unlock the next challenge.</p>")
+    parts.append(lock_form())
+    parts.append("<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
+    return page("Quiz result", "".join(parts))
+
+
+def quiz_current_page():
+    state = quiz_state()
+    if state["index"] >= len(QUESTIONS):
+        return quiz_final_page(state)
+    if state["answered"]:
+        return quiz_feedback_page(state)
+    return quiz_question_page(state)
 
 
 def lock_form(error=""):
@@ -229,25 +316,6 @@ def lock_form(error=""):
         "<input type='submit' value='Unlock'>"
         "</form>")
     return "".join(parts)
-
-
-def quiz_result_page(form):
-    results, score = grade_quiz(form)
-    parts = ["<p>You answered <strong>%d of %d</strong> correctly.</p>" % (score, len(QUESTIONS))]
-    for i, (q, given, correct, expected) in enumerate(results):
-        cls = "correct" if correct else "wrong"
-        mark = "&#10003;" if correct else "&#10007;"
-        parts.append("<div class='question'><p class='%s'>%s %d. %s</p>" % (cls, mark, i + 1, html.escape(q["question"])))
-        if not correct:
-            parts.append("<p class='small'>Expected answer: %s</p>" % html.escape(expected))
-        parts.append("</div>")
-    parts.append("<p>Write down this number &mdash; you will need it for the lock:</p>"
-                 "<div class='key-number'>Quiz key number: %d</div>"
-                 % CONFIG["quiz_key_number"])
-    parts.append("<h2>Step 3: The Lock Key</h2>"
-                 "<p>Enter both numbers you wrote down to unlock the next challenge.</p>")
-    parts.append(lock_form())
-    return page("Quiz result", "".join(parts))
 
 
 def lock_page(error=""):
@@ -347,9 +415,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _redirect(self, location):
+        self.send_response(303)
+        self.send_header("Location", location)
+        self.end_headers()
+
     def _send_asset(self, filename, content_type):
-        full = os.path.join(BASE_DIR, os.path.basename(filename))
-        if not os.path.isfile(full):
+        full = os.path.normpath(os.path.join(BASE_DIR, filename))
+        if not full.startswith(BASE_DIR + os.sep) or not os.path.isfile(full):
             self.send_error(404, "File not found")
             return
         with open(full, "rb") as f:
@@ -382,7 +455,17 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/poem":
             self._send(poem_page())
         elif path == "/quiz":
-            self._send(quiz_page())
+            self._send(quiz_current_page())
+        elif path == "/quiz/restart":
+            quiz_reset()
+            self._redirect("/quiz")
+        elif path.startswith("/quiz-gif/"):
+            parts = path[len("/quiz-gif/"):].split("/")
+            if (len(parts) == 2 and parts[0] in ("correct", "incorrect")
+                    and parts[1].lower().endswith(".gif")):
+                self._send_asset(os.path.join("img", parts[0], parts[1]), "image/gif")
+            else:
+                self.send_error(404, "GIF not found")
         elif path == "/lock":
             self._send(lock_page())
         elif path == "/collab":
@@ -403,8 +486,24 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         form = self._read_form()
-        if path == "/quiz":
-            self._send(quiz_result_page(form))
+        if path == "/quiz/answer":
+            given = (form.get("answer") or [""])[0].strip()
+            with QUIZ_LOCK:
+                if not QUIZ["answered"] and QUIZ["index"] < len(QUESTIONS):
+                    correct, expected = grade_question(QUESTIONS[QUIZ["index"]], given)
+                    if correct:
+                        QUIZ["score"] += 1
+                    QUIZ["answered"] = True
+                    QUIZ["last_correct"] = correct
+                    QUIZ["last_expected"] = expected
+            self._send(quiz_current_page())
+        elif path == "/quiz/next":
+            with QUIZ_LOCK:
+                QUIZ["index"] += 1
+                QUIZ["answered"] = False
+                QUIZ["last_correct"] = None
+                QUIZ["last_expected"] = ""
+            self._redirect("/quiz")
         elif path == "/lock":
             poem_number = (form.get("poem_number") or [""])[0].strip()
             quiz_number = (form.get("quiz_number") or [""])[0].strip()
@@ -446,6 +545,8 @@ def main():
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print("Serving on port %d. Open http://<this-pi>: %d in a browser." % (port, port))
     print("Questions loaded: %d" % len(QUESTIONS))
+    print("Feedback GIFs: correct=%d incorrect=%d"
+          % (len(FEEDBACK_GIFS["correct"]), len(FEEDBACK_GIFS["incorrect"])))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

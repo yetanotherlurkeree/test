@@ -13,9 +13,13 @@ The app guides them through a fixed flow:
    A *Start* button advances to the poem.
 2. **Poem** (`/poem`, step 1) — shows the poem from `poem.md` (markdown
    formatting is kept) and reveals the *poem key number* at the end.
-3. **Quiz** (`/quiz`, step 2) — multiple-choice and open questions loaded from
-   `questions.csv`. Finishing the quiz shows the score, reveals the *quiz key
-   number*, and directly shows the lock key form.
+3. **Quiz** (`/quiz`, step 2) — **one question at a time**, loaded from
+   `questions.csv` (multiple-choice and open). After **every** answer a
+   feedback **GIF** shows whether it was correct or not (picked at random from
+   `img/correct/` or `img/incorrect/`), and the **score is always shown** at
+   the top of every quiz page. Refreshing or double-submitting an answer never
+   changes the score. Finishing the quiz reveals the *quiz key number* and
+   directly shows the lock key form.
 4. **Lock key** (step 3) — enter both numbers to open the **collab game**.
 5. **Collab game** (`/collab`, step 4) — the final challenge for **2 players**:
    - Player 1 opens `/collab/p1` and sees only what the symbols **mean**.
@@ -36,6 +40,7 @@ The app guides them through a fixed flow:
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
 | `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
 | `disappointment.gif` | Animated GIF shown after 3 wrong collab-game codes (replace with your own) |
+| `img/correct/`, `img/incorrect/` | Feedback GIFs shown after each quiz answer; one random GIF per answer — add your own animated GIFs here |
 | `questions.csv` | Quiz questions, see format below |
 | `poem-quiz-lock.service` | Example systemd unit for autostart at boot |
 
