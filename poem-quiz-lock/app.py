@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.9-collab"
+APP_VERSION = "2026-12-18.10-collab"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -422,6 +422,16 @@ def disappointment_page():
     return page("Oh no...", body)
 
 
+def gift_code():
+    """The gift code is read from gift_code.txt, which is NOT committed to git.
+    Read on every render so updating the file needs no restart."""
+    try:
+        with open(os.path.join(BASE_DIR, "gift_code.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return "(create gift_code.txt with your code)"
+
+
 def gift_card_page():
     card = CONFIG["gift_card"]
     body = ("<p>You solved it together. Congratulations!</p>"
@@ -432,7 +442,7 @@ def gift_card_page():
             "<p class='small'>Show this code to claim your gift.</p>"
             "</div>"
             "<nav><a href='/'>Back to start</a></nav>"
-            % (html.escape(card["title"]), html.escape(card["message"]), html.escape(card["code"])))
+            % (html.escape(card["title"]), html.escape(card["message"]), html.escape(gift_code())))
     return page("Your gift!", body)
 
 
