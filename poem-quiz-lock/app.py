@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.13-collab"
+APP_VERSION = "2026-12-18.14-collab"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -259,8 +259,8 @@ def page(title, body):
     footer = "<p class='small' style='text-align:center'>&mdash; poem-quiz-lock v%s &mdash;</p>" % APP_VERSION
     return ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-            "<title>%s</title><style>%s</style></head><body><main align='center'>"
-            "<h1>%s</h1>%s%s</main></body></html>") % (
+            "<title>%s</title><style>%s</style></head><body><center><main align='center'>"
+            "<h1>%s</h1>%s%s</main></center></body></html>") % (
         html.escape(title), STYLE, html.escape(title), body, footer)
 
 
@@ -412,7 +412,7 @@ def collab_lobby_body(note=""):
         body += "<p class='correct'>%s</p>" % html.escape(note)
     body += ("<p>%s</p>"
              "<p><strong>Player 1</strong> opens the first link, <strong>player 2</strong> the "
-             "second &mdash; each on their own phone. Neither page shows the whole answer: "
+             "second &mdash; each on their own device or window. Neither page shows the whole answer: "
              "you must talk to each other!</p>"
              "<nav><a href='/collab/p1'>I am player 1</a>"
              "<a href='/collab/p2'>I am player 2</a></nav>"
@@ -627,10 +627,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    host = CONFIG.get("host", "127.0.0.1")
     port = int(CONFIG.get("port", 8080))
-    server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
+    server = ThreadingHTTPServer((host, port), Handler)
     print("poem-quiz-lock version %s" % APP_VERSION)
-    print("Serving on port %d. Open http://<this-pi>: %d in a browser." % (port, port))
+    print("Listening on %s:%d" % (host, port))
+    print("Standalone: open http://localhost:%d in a browser on the Pi (e.g. Dillo)." % port)
     print("Questions loaded: %d" % len(QUESTIONS))
     print("Feedback GIFs in %s/: correct=%d incorrect=%d"
           % (quiz_gifs_folder(), len(feedback_gifs("correct")), len(feedback_gifs("incorrect"))))
