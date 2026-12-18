@@ -19,7 +19,9 @@ The app guides them through a fixed flow:
    `gifs/correct/` or `gifs/incorrect/`), and the **score is always shown** at
    the top of every quiz page. Refreshing or double-submitting an answer never
    changes the score. Finishing the quiz reveals the *quiz key number* and
-   directly shows the lock key form.
+   directly shows the lock key form. Multiple-choice answers are **plain
+   links** and open answers use a **GET form** (no POST forms, no redirects),
+   so the quiz works in lightweight browsers like Dillo.
 4. **Lock key** (step 3) — enter both numbers to unlock and show the
    **gift card**.
 

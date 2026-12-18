@@ -23,7 +23,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.5"
+APP_VERSION = "2026-12-18.6"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -180,7 +180,9 @@ nav a { display: inline-block; margin: 0.3em 0.6em 0.3em 0; padding: 0.5em 1em;
               border-radius: 8px; padding: 0.6em; text-align: center; margin: 1em 0; }
 .question { border-top: 1px solid #e0d7c3; padding: 1em 0 0.5em; }
 .question p { margin: 0 0 0.5em; font-weight: bold; }
-label.option { display: block; font-weight: normal; padding: 0.25em 0; cursor: pointer; }
+.option-link { display: block; background: #f0e6d2; border: 1px solid #c9bda3;
+               border-radius: 8px; padding: 0.5em; margin: 0.3em 0;
+               text-decoration: none; color: #2b2b2b; }
 input[type=text], input[type=number] { width: 100%; padding: 0.5em; font-size: 1em;
         border: 1px solid #c9bda3; border-radius: 6px; margin: 0.3em 0; }
 button, input[type=submit] { background: #6b4f2a; color: #fff; border: none; border-radius: 8px;
@@ -242,20 +244,23 @@ def quiz_question_page(state):
     parts = [score_line("Question %d of %d &mdash; %s"
                         % (index + 1, len(QUESTIONS), quiz_score_text(state)))]
     parts.append("<div class='question'><p>%s</p>" % html.escape(q["question"]))
-    parts.append("<form method='post' action='/quiz/answer'>")
-    parts.append("<input type='hidden' name='q' value='%d'>" % (index + 1))
     if q["type"] == "mc":
+        # Plain links instead of radio buttons: works in any browser,
+        # including lightweight ones like Dillo with limited form support.
         for letter in ("A", "B", "C", "D"):
             text = q["options"].get(letter)
             if not text:
                 continue
-            parts.append(
-                "<label class='option'><input type='radio' name='answer' value='%s' required> "
-                "%s. %s</label>" % (letter, letter, html.escape(text)))
+            parts.append("<a class='option-link' href='/quiz/answer?q=%d&a=%s'>%s. %s</a>"
+                         % (index + 1, letter, letter, html.escape(text)))
     else:
-        parts.append("<input type='text' name='answer' placeholder='Your answer...' required>")
-    parts.append("<input type='submit' value='Answer'>")
-    parts.append("</form></div>")
+        # GET form: the answer travels in the query string, no POST needed.
+        parts.append("<form method='get' action='/quiz/answer'>")
+        parts.append("<input type='hidden' name='q' value='%d'>" % (index + 1))
+        parts.append("<input type='text' name='a' placeholder='Your answer...'>")
+        parts.append("<input type='submit' value='Answer'>")
+        parts.append("</form>")
+    parts.append("</div>")
     parts.append("<p class='small'><a href='/quiz/restart'>Restart quiz</a></p>")
     return page("Step 2: The Quiz", "".join(parts))
 
@@ -295,6 +300,24 @@ def quiz_final_page(state):
     parts.append(lock_form())
     parts.append("<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
     return page("Quiz result", "".join(parts))
+
+
+def quiz_answer(q_text, given):
+    """Grade one answer. q_text is the 1-based question number taken from the
+    link/form itself, so feedback always matches the question answered."""
+    given = given.strip()
+    try:
+        q = int(q_text)
+    except ValueError:
+        q = 0
+    with QUIZ_LOCK:
+        if q >= 1:
+            QUIZ["index"] = min(max(q - 1, 0), len(QUESTIONS))
+        index = QUIZ["index"]
+        if index < len(QUESTIONS) and index not in QUIZ["answers"]:
+            QUIZ["answers"][index] = grade_question(QUESTIONS[index], given)
+    print("quiz answer: q=%d index=%d given=%r" % (q, index, given), flush=True)
+    return quiz_current_page()
 
 
 def quiz_current_page(query=None):
@@ -395,6 +418,10 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/quiz":
             query = parse_qs(urlparse(self.path).query)
             self._send(quiz_current_page(query))
+        elif path == "/quiz/answer":
+            query = parse_qs(urlparse(self.path).query)
+            self._send(quiz_answer((query.get("q") or [""])[0],
+                                   (query.get("a") or [""])[0]))
         elif path == "/quiz/restart":
             quiz_reset()
             self._send(quiz_current_page())
@@ -416,19 +443,8 @@ class Handler(BaseHTTPRequestHandler):
             print("POST %s" % self.path, flush=True)
         form = self._read_form()
         if path == "/quiz/answer":
-            given = (form.get("answer") or [""])[0].strip()
-            try:
-                q = int((form.get("q") or [""])[0])
-            except ValueError:
-                q = 0
-            with QUIZ_LOCK:
-                if q >= 1:
-                    QUIZ["index"] = min(max(q - 1, 0), len(QUESTIONS))
-                index = QUIZ["index"]
-                if index < len(QUESTIONS) and index not in QUIZ["answers"]:
-                    QUIZ["answers"][index] = grade_question(QUESTIONS[index], given)
-            print("quiz answer: q=%d index=%d given=%r" % (q, index, given), flush=True)
-            self._send(quiz_current_page())
+            self._send(quiz_answer((form.get("q") or [""])[0],
+                                   (form.get("answer") or [""])[0]))
         elif path == "/lock":
             poem_number = (form.get("poem_number") or [""])[0].strip()
             quiz_number = (form.get("quiz_number") or [""])[0].strip()
