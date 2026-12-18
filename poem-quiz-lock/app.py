@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.4-collab"
+APP_VERSION = "2026-12-18.5-collab"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -262,6 +262,7 @@ def quiz_question_page(state):
                         % (index + 1, len(QUESTIONS), quiz_score_text(state)))]
     parts.append("<div class='question'><p>%s</p>" % html.escape(q["question"]))
     parts.append("<form method='post' action='/quiz/answer'>")
+    parts.append("<input type='hidden' name='q' value='%d'>" % (index + 1))
     if q["type"] == "mc":
         for letter in ("A", "B", "C", "D"):
             text = q["options"].get(letter)
@@ -470,6 +471,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        if path.startswith("/quiz"):
+            print("GET %s" % self.path, flush=True)
         if path == "/":
             self._send(welcome_page())
         elif path == "/picture":
@@ -508,13 +511,22 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path.startswith("/quiz"):
+            print("POST %s" % self.path, flush=True)
         form = self._read_form()
         if path == "/quiz/answer":
             given = (form.get("answer") or [""])[0].strip()
+            try:
+                q = int((form.get("q") or [""])[0])
+            except ValueError:
+                q = 0
             with QUIZ_LOCK:
+                if q >= 1:
+                    QUIZ["index"] = min(max(q - 1, 0), len(QUESTIONS))
                 index = QUIZ["index"]
                 if index < len(QUESTIONS) and index not in QUIZ["answers"]:
                     QUIZ["answers"][index] = grade_question(QUESTIONS[index], given)
+            print("quiz answer: q=%d index=%d given=%r" % (q, index, given), flush=True)
             self._send(quiz_current_page())
         elif path == "/lock":
             poem_number = (form.get("poem_number") or [""])[0].strip()
