@@ -38,6 +38,8 @@ separate **`collab-game` branch** — check that branch out to use it.
 | `gifs/correct/`, `gifs/incorrect/` | Drop folder for quiz feedback GIFs; one random GIF per answer, scanned live (no restart needed) |
 | `prepare_gifs.py` | Optional converter (needs Pillow): turns dragged-and-dropped files into optimized animated GIFs |
 | `questions.csv` | Quiz questions, see format below |
+| `gift_code.txt` | The gift card code — **not committed to git** (see below) |
+| `gift_code.txt.example` | Template for `gift_code.txt`; copy it and fill in your real code |
 | `poem-quiz-lock.service` | Example systemd unit for autostart at boot |
 
 ## Configuration (`config.json`)
@@ -57,7 +59,7 @@ separate **`collab-game` branch** — check that branch out to use it.
     "gif_max_frames": 24,
     "gif_frame_ms": 100
   },
-  "gift_card": { "title": "...", "message": "...", "code": "..." }
+  "gift_card": { "title": "PlayStation Gift Card", "message": "..." }
 }
 ```
 
@@ -73,6 +75,22 @@ separate **`collab-game` branch** — check that branch out to use it.
 - `quiz.gif_max_size` / `quiz.gif_max_frames` / `quiz.gif_frame_ms` — limits
   used by `prepare_gifs.py` when converting dragged-and-dropped GIFs.
 Quiz progress lives in memory: restarting the app resets the quiz.
+
+## Gift card code (kept out of git)
+
+The gift card is a **PlayStation gift card**; its title and message are in
+`config.json` under `gift_card`. The **code itself is read from
+`gift_code.txt`**, a file that is **excluded from git** via `.gitignore`, so
+the real code never gets committed or pushed.
+
+```bash
+cd poem-quiz-lock
+cp gift_code.txt.example gift_code.txt   # then edit in your real code
+```
+
+The file is read every time the gift card is shown, so updating the code
+needs no restart. `gift_code.txt.example` (a dummy code) is the only version
+tracked in git.
 
 ## Where do the questions go?
 
@@ -128,7 +146,8 @@ open,In your own words: what is the most important invention of the 20th century
    scp -r poem-quiz-lock pi@<pi-address>:/home/pi/
    ```
 3. Edit `config.json`: set your own name, picture, intro text and
-   gift card message/code. Edit `poem.md` and `questions.csv`
+   gift card message. Put the gift code in `gift_code.txt` (see below).
+   Edit `poem.md` and `questions.csv`
    to personalize the game.
 4. Start it:
    ```bash

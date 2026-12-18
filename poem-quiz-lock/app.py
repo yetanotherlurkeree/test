@@ -23,7 +23,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.9"
+APP_VERSION = "2026-12-18.10"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -332,6 +332,16 @@ def quiz_current_page(query=None):
     return quiz_question_page(state)
 
 
+def gift_code():
+    """The gift code is read from gift_code.txt, which is NOT committed to git.
+    Read on every render so updating the file needs no restart."""
+    try:
+        with open(os.path.join(BASE_DIR, "gift_code.txt"), encoding="utf-8") as f:
+            return f.read().strip()
+    except OSError:
+        return "(create gift_code.txt with your code)"
+
+
 def gift_card_body():
     card = CONFIG["gift_card"]
     return ("<p>Congratulations!</p>"
@@ -341,7 +351,7 @@ def gift_card_body():
             "<div class='gift-code'>%s</div>"
             "<p class='small'>Show this code to claim your gift.</p>"
             "</div>"
-            % (html.escape(card["title"]), html.escape(card["message"]), html.escape(card["code"])))
+            % (html.escape(card["title"]), html.escape(card["message"]), html.escape(gift_code())))
 
 
 class Handler(BaseHTTPRequestHandler):

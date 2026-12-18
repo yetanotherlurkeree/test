@@ -13,8 +13,7 @@
     "gif_frame_ms": 100
   },
   "gift_card": {
-    "title": "A little gift for you",
-    "message": "You solved the poem and the quiz. Well done! This card entitles you to one homemade chocolate cake, redeemable whenever you like.",
-    "code": "GIFT-CAKE-0001"
+    "title": "PlayStation Gift Card",
+    "message": "You win a PlayStation Store gift card! Redeem the code below on the PlayStation Store to add credit to your account. Have fun gaming!"
   }
 }
