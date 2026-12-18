@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.16-match"
+APP_VERSION = "2026-12-18.17-match"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -366,9 +366,11 @@ def quiz_feedback_page(state):
 
 def quiz_final_page(state):
     body = ("<p>Quiz finished &mdash; well done!</p>"
-            + collab_lobby_body()
-            + "<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
-    return page("Step 3: The Collab Game", body)
+            "<h2>Choose your next step</h2>"
+            "<nav><a href='/collab'>Play the extra 2-player game &rarr;</a>"
+            "<a href='/collab/result'>Go to result &rarr;</a></nav>"
+            "<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
+    return page("Quiz finished", body)
 
 
 def quiz_answer(q_text, given):
@@ -683,6 +685,11 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/collab/reset":
             collab_reset()
             self._send(collab_lobby_page("New game — good luck!"))
+        elif path == "/collab/result":
+            if quiz_all_correct():
+                self._send(gift_card_page())
+            else:
+                self._send(quiz_current_page())
         elif path == "/collab/gift":
             with GAME_LOCK:
                 solved = GAME["solved"]
