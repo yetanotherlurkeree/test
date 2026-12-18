@@ -20,21 +20,26 @@ The app guides them through a fixed flow:
    the top of every quiz page. Refreshing or double-submitting an answer never
    changes the score. Finishing the quiz reveals the *quiz key number* and
    directly shows the lock key form.
-4. **Lock key** (step 3) — enter both numbers to unlock and show the
-   **gift card**.
-
-The optional 2-player **collab game** (a final challenge after the lock,
-with an animated disappointment GIF after 3 wrong codes) is kept on the
-separate **`collab` branch** — check that branch out to use it.
+4. **Lock key** (step 3) — enter both numbers to open the **collab game**.
+5. **Collab game** (`/collab`, step 4) — the final challenge for **2 players**:
+   - Player 1 opens `/collab/p1` and sees only what the symbols **mean**.
+   - Player 2 opens `/collab/p2` and sees only the **order** of the symbols.
+   - Neither page shows the whole answer, so they **must talk to each other**
+     to work out the 4-digit code. Either player can enter guesses.
+   - You get **3 attempts** (shared). Three wrong codes show an **animated
+     disappointment GIF** (`disappointment.gif`) with a *Try again* button
+     that starts a new round with 3 fresh attempts.
+   - Solve the code together and the **gift card** appears.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `app.py` | The whole application (single file, stdlib only) |
-| `config.json` | Port, key numbers, welcome page, quiz settings, gift card |
+| `config.json` | Port, key numbers, welcome page, collab game, gift card |
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
 | `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
+| `disappointment.gif` | Animated GIF shown after 3 wrong collab-game codes (replace with your own) |
 | `gifs/correct/`, `gifs/incorrect/` | Drop folder for quiz feedback GIFs; one random GIF per answer, scanned live (no restart needed) |
 | `prepare_gifs.py` | Optional converter (needs Pillow): turns dragged-and-dropped files into optimized animated GIFs |
 | `questions.csv` | Quiz questions, see format below |
@@ -59,6 +64,11 @@ separate **`collab` branch** — check that branch out to use it.
     "gif_max_frames": 24,
     "gif_frame_ms": 100
   },
+  "collab": {
+    "intro": "One of you sees what the symbols mean...",
+    "symbols": { "★": 3, "🔑": 7, "🎁": 1, "🎂": 8 },
+    "code": ["🎂", "★", "🔑", "★"]
+  },
   "gift_card": { "title": "...", "message": "...", "code": "..." }
 }
 ```
@@ -75,7 +85,14 @@ separate **`collab` branch** — check that branch out to use it.
   subfolders with quiz feedback GIFs (default `gifs`).
 - `quiz.gif_max_size` / `quiz.gif_max_frames` / `quiz.gif_frame_ms` — limits
   used by `prepare_gifs.py` when converting dragged-and-dropped GIFs.
-Quiz progress lives in memory: restarting the app resets the quiz.
+- `collab.symbols` — what each symbol means (player 1's secret).
+- `collab.code` — the symbol order (player 2's secret). The 4-digit answer is
+  derived by replacing each symbol with its digit; with the example above the
+  code is `8373`. Change symbols/code to make a new puzzle.
+- `collab.intro` — explanation shown on the collab game lobby page.
+
+Game state (attempts, solved) lives in memory: restarting the app resets the
+collab game. One game is played at a time.
 
 ## Where do the questions go?
 
@@ -131,7 +148,7 @@ open,In your own words: what is the most important invention of the 20th century
    scp -r poem-quiz-lock pi@<pi-address>:/home/pi/
    ```
 3. Edit `config.json`: set your own name, picture, intro text, key numbers,
-   gift card message/code. Edit `poem.md` and `questions.csv`
+   collab puzzle and gift card message/code. Edit `poem.md` and `questions.csv`
    to personalize the game.
 4. Start it:
    ```bash
