@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.16-collab"
+APP_VERSION = "2026-12-18.17-collab"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -190,6 +190,10 @@ nav a { display: inline-block; margin: 6px 8px 6px 0; padding: 12px 24px;
         background: #0071e3; color: #ffffff; border-radius: 980px;
         font-size: 17px; font-weight: 500; text-decoration: none; }
 nav a:hover { background: #0077ed; text-decoration: none; }
+nav a.btn-game { background: #0071e3; }
+nav a.btn-game:hover { background: #0077ed; }
+nav a.btn-result { background: #248a3d; }
+nav a.btn-result:hover { background: #1f7a33; }
 .welcome-pic { text-align: center; margin: 8px 0 24px; }
 .welcome-pic img { max-width: 240px; width: 60%; height: auto; border-radius: 16px; }
 .intro { white-space: pre-line; }
@@ -342,8 +346,8 @@ def quiz_feedback_page(state):
 def quiz_final_page(state):
     body = ("<p>Quiz finished &mdash; well done!</p>"
             "<h2>Choose your next step</h2>"
-            "<nav><a href='/collab'>Play the extra 2-player game &rarr;</a>"
-            "<a href='/collab/result'>Go to result &rarr;</a></nav>"
+            "<nav><a class='btn-game' href='/collab'>Play the extra 2-player game &rarr;</a>"
+            "<a class='btn-result' href='/collab/result'>Go to result &rarr;</a></nav>"
             "<p class='small'><a href='/quiz/restart'>Play the quiz again</a></p>")
     return page("Quiz finished", body)
 
@@ -474,7 +478,10 @@ def disappointment_page():
             "<p>Three wrong codes&hellip; the gift stays locked. Or does it?</p>"
             "<form method='get' action='/collab/reset'>"
             "<input type='submit' value='Try again (3 new attempts)'>"
-            "</form>")
+            "</form>"
+            "<nav><a class='btn-result' href='/collab/result'>Go to result &rarr;</a>"
+            "<a href='/quiz/restart'>Play the quiz again &rarr;</a>"
+            "<a href='/'>Back to start &rarr;</a></nav>")
     return page("Oh no...", body)
 
 
@@ -497,7 +504,9 @@ def gift_card_page():
             "<div class='gift-code'>%s</div>"
             "<p class='small'>Show this code to claim your gift.</p>"
             "</div>"
-            "<nav><a href='/'>Back to start</a></nav>"
+            "<nav><a class='btn-result' href='/collab/result'>Go to result &rarr;</a>"
+            "<a href='/quiz/restart'>Play the quiz again &rarr;</a>"
+            "<a href='/'>Back to start &rarr;</a></nav>"
             % (html.escape(card["title"]), html.escape(card["message"]), html.escape(gift_code())))
     return page("Your gift!", body)
 
