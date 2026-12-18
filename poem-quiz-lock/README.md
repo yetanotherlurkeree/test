@@ -104,8 +104,8 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
   code is `8373`. Change symbols/code to make a new puzzle.
 - `collab.intro` — explanation shown on the collab game lobby page.
 
-Game state (attempts, solved) lives in memory: restarting the app resets the
-collab game. One game is played at a time.
+Game state (turn, attempts, solved) lives in memory: restarting the app resets
+the collab game. One game is played at a time.
 
 ## Gift card code (kept out of git)
 
