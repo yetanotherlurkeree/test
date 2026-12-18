@@ -3,6 +3,15 @@
 A tiny gift-game web app for **Raspberry Pi 1 Model B** (and any other Pi).
 Pure Python 3 standard library — **no dependencies to install**, roughly 20 MB RAM.
 
+## Design
+
+Pages follow **Apple design principles**: system font stack, generous
+whitespace, white rounded cards with subtle shadows on an Apple-gray
+background, pill-shaped blue buttons, large tappable answer rows, a sleek
+dark gift card, and automatic dark mode. Fancy CSS (rounded corners,
+shadows, dark mode) is simply ignored by lightweight browsers like Dillo,
+which still get a clean, readable page — no JavaScript anywhere.
+
 ## How it works
 
 Players open the app in any browser on the same network: `http://<pi-address>:8080`
