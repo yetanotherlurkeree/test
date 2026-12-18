@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-18.16-turns"
+APP_VERSION = "2026-12-18.17-turns"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -326,8 +326,6 @@ def quiz_feedback_page(state):
         parts.append("<p class='correct'><strong>Correct! Well done!</strong></p>")
     else:
         parts.append("<p class='wrong'><strong>Incorrect! Try again.</strong></p>")
-        parts.append("<p class='small'>Expected answer: %s</p>"
-                     % html.escape(state["last_expected"]))
     parts.append("</div>")
     if correct:
         last = state["index"] == len(QUESTIONS) - 1
