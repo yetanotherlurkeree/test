@@ -30,7 +30,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
    *Try again* link back to the same question (the expected answer stays hidden). Multiple-choice answers are
    **plain links** and open answers use a **GET form** (no POST forms, no
    redirects), so the quiz works in lightweight browsers like Dillo.
-   After the quiz you **choose**: play the extra 2-player game, or go straight to the result (gift card).
+   After the quiz you **choose**: play the extra 2-player game, or go straight to the result (gift card). At the end you can go to the result, play the quiz again, or go back to start.
 4. **Collab game: Pass & Solve** (`/collab`, step 3) — a turn-based game for
    **2 players on this one screen**:
    - Player 1 sees what the symbols **mean**, then passes the screen.
