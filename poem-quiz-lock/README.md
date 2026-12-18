@@ -16,16 +16,26 @@ The app guides them through a fixed flow:
 3. **Quiz** (`/quiz`, step 2) — multiple-choice and open questions loaded from
    `questions.csv`. Finishing the quiz shows the score, reveals the *quiz key
    number*, and directly shows the lock key form.
-4. **Lock key** (step 3) — enter both numbers to unlock and show the **gift card**.
+4. **Lock key** (step 3) — enter both numbers to open the **collab game**.
+5. **Collab game** (`/collab`, step 4) — the final challenge for **2 players**:
+   - Player 1 opens `/collab/p1` and sees only what the symbols **mean**.
+   - Player 2 opens `/collab/p2` and sees only the **order** of the symbols.
+   - Neither page shows the whole answer, so they **must talk to each other**
+     to work out the 4-digit code. Either player can enter guesses.
+   - You get **3 attempts** (shared). Three wrong codes show an **animated
+     disappointment GIF** (`disappointment.gif`) with a *Try again* button
+     that starts a new round with 3 fresh attempts.
+   - Solve the code together and the **gift card** appears.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `app.py` | The whole application (single file, stdlib only) |
-| `config.json` | Port, key numbers, welcome page (name/picture/intro), gift card |
+| `config.json` | Port, key numbers, welcome page, collab game, gift card |
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
 | `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
+| `disappointment.gif` | Animated GIF shown after 3 wrong collab-game codes (replace with your own) |
 | `questions.csv` | Quiz questions, see format below |
 | `poem-quiz-lock.service` | Example systemd unit for autostart at boot |
 
@@ -41,6 +51,11 @@ The app guides them through a fixed flow:
     "picture": "welcome.svg",
     "intro": "Welcome to this little game!\n\n... **Write down all the numbers** ..."
   },
+  "collab": {
+    "intro": "One of you sees what the symbols mean...",
+    "symbols": { "★": 3, "🔑": 7, "🎁": 1, "🎂": 8 },
+    "code": ["🎂", "★", "🔑", "★"]
+  },
   "gift_card": { "title": "...", "message": "...", "code": "..." }
 }
 ```
@@ -50,7 +65,15 @@ The app guides them through a fixed flow:
   Put the file next to `app.py`; PNG, JPG, GIF, SVG and WebP are supported.
 - `welcome.intro` — intro text. `\n` makes a line break; `**bold**` and
   `*italic*` work here too.
-- `poem_key_number` / `quiz_key_number` — the two numbers that unlock the lock.
+- `poem_key_number` / `quiz_key_number` — the two numbers that open the lock.
+- `collab.symbols` — what each symbol means (player 1's secret).
+- `collab.code` — the symbol order (player 2's secret). The 4-digit answer is
+  derived by replacing each symbol with its digit; with the example above the
+  code is `8373`. Change symbols/code to make a new puzzle.
+- `collab.intro` — explanation shown on the collab game lobby page.
+
+Game state (attempts, solved) lives in memory: restarting the app resets the
+collab game. One game is played at a time.
 
 ## Quiz CSV format
 
@@ -73,8 +96,9 @@ open,In your own words: what is the most important invention of the 20th century
    ```bash
    scp -r poem-quiz-lock pi@<pi-address>:/home/pi/
    ```
-3. Edit `config.json`: set your own name, picture, intro text, key numbers and
-   gift card message/code. Edit `poem.md` and `questions.csv` to personalize the game.
+3. Edit `config.json`: set your own name, picture, intro text, key numbers,
+   collab puzzle and gift card message/code. Edit `poem.md` and `questions.csv`
+   to personalize the game.
 4. Start it:
    ```bash
    cd /home/pi/poem-quiz-lock
