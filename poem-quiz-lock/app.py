@@ -7,7 +7,7 @@ Open: http://<pi-address>:8080
 
 Flow: welcome page -> poem -> quiz -> lock key -> collab game -> gift card.
 The quiz asks one question at a time, shows a feedback GIF after every
-answer (img/correct/ or img/incorrect/) and always displays the score.
+answer (gifs/correct/ or gifs/incorrect/) and always displays the score.
 """
 
 import csv
@@ -65,23 +65,26 @@ def load_questions():
     return questions
 
 
-def load_feedback_gifs():
-    """Feedback GIFs: img/correct/ and img/incorrect/, one picked per answer."""
-    gifs = {}
-    for kind in ("correct", "incorrect"):
-        folder = os.path.join(BASE_DIR, "img", kind)
-        if os.path.isdir(folder):
-            gifs[kind] = sorted(f for f in os.listdir(folder) if f.lower().endswith(".gif"))
-        else:
-            gifs[kind] = []
-    return gifs
+def quiz_gifs_folder():
+    """Configurable drop folder for quiz feedback GIFs (default: gifs/)."""
+    return CONFIG.get("quiz", {}).get("gifs_folder", "gifs")
+
+
+def feedback_gifs(kind):
+    """GIFs in <gifs_folder>/<kind>/. Scanned live so drag-and-drop works
+    without restarting the app. Run prepare_gifs.py to convert/optimize
+    GIFs that are too large or not real GIFs (e.g. Tenor downloads)."""
+    folder = os.path.join(BASE_DIR, quiz_gifs_folder(), kind)
+    try:
+        return sorted(f for f in os.listdir(folder) if f.lower().endswith(".gif"))
+    except OSError:
+        return []
 
 
 CONFIG = load_config()
 POEM = load_poem()
 QUESTIONS = load_questions()
 COLLAB = CONFIG.get("collab", {})
-FEEDBACK_GIFS = load_feedback_gifs()
 
 GAME_LOCK = threading.Lock()
 GAME = {"attempts_left": 3, "solved": False}
@@ -262,7 +265,7 @@ def quiz_question_page(state):
 def quiz_feedback_page(state):
     correct = state["last_correct"]
     kind = "correct" if correct else "incorrect"
-    gifs = FEEDBACK_GIFS.get(kind) or []
+    gifs = feedback_gifs(kind)
     parts = [score_line("Question %d of %d &mdash; %s"
                         % (state["index"] + 1, len(QUESTIONS), quiz_score_text(state)))]
     parts.append("<div class='feedback'>")
@@ -463,7 +466,7 @@ class Handler(BaseHTTPRequestHandler):
             parts = path[len("/quiz-gif/"):].split("/")
             if (len(parts) == 2 and parts[0] in ("correct", "incorrect")
                     and parts[1].lower().endswith(".gif")):
-                self._send_asset(os.path.join("img", parts[0], parts[1]), "image/gif")
+                self._send_asset(os.path.join(quiz_gifs_folder(), parts[0], parts[1]), "image/gif")
             else:
                 self.send_error(404, "GIF not found")
         elif path == "/lock":
@@ -545,8 +548,8 @@ def main():
     server = ThreadingHTTPServer(("0.0.0.0", port), Handler)
     print("Serving on port %d. Open http://<this-pi>: %d in a browser." % (port, port))
     print("Questions loaded: %d" % len(QUESTIONS))
-    print("Feedback GIFs: correct=%d incorrect=%d"
-          % (len(FEEDBACK_GIFS["correct"]), len(FEEDBACK_GIFS["incorrect"])))
+    print("Feedback GIFs in %s/: correct=%d incorrect=%d"
+          % (quiz_gifs_folder(), len(feedback_gifs("correct")), len(feedback_gifs("incorrect"))))
     try:
         server.serve_forever()
     except KeyboardInterrupt:

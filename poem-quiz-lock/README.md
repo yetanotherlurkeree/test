@@ -16,7 +16,7 @@ The app guides them through a fixed flow:
 3. **Quiz** (`/quiz`, step 2) — **one question at a time**, loaded from
    `questions.csv` (multiple-choice and open). After **every** answer a
    feedback **GIF** shows whether it was correct or not (picked at random from
-   `img/correct/` or `img/incorrect/`), and the **score is always shown** at
+   `gifs/correct/` or `gifs/incorrect/`), and the **score is always shown** at
    the top of every quiz page. Refreshing or double-submitting an answer never
    changes the score. Finishing the quiz reveals the *quiz key number* and
    directly shows the lock key form.
@@ -40,7 +40,8 @@ The app guides them through a fixed flow:
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
 | `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
 | `disappointment.gif` | Animated GIF shown after 3 wrong collab-game codes (replace with your own) |
-| `img/correct/`, `img/incorrect/` | Feedback GIFs shown after each quiz answer; one random GIF per answer — add your own animated GIFs here |
+| `gifs/correct/`, `gifs/incorrect/` | Drop folder for quiz feedback GIFs; one random GIF per answer, scanned live (no restart needed) |
+| `prepare_gifs.py` | Optional converter (needs Pillow): turns dragged-and-dropped files into optimized animated GIFs |
 | `questions.csv` | Quiz questions, see format below |
 | `poem-quiz-lock.service` | Example systemd unit for autostart at boot |
 
@@ -55,6 +56,12 @@ The app guides them through a fixed flow:
     "name": "Daniel",
     "picture": "welcome.svg",
     "intro": "Welcome to this little game!\n\n... **Write down all the numbers** ..."
+  },
+  "quiz": {
+    "gifs_folder": "gifs",
+    "gif_max_size": 128,
+    "gif_max_frames": 24,
+    "gif_frame_ms": 100
   },
   "collab": {
     "intro": "One of you sees what the symbols mean...",
@@ -71,6 +78,10 @@ The app guides them through a fixed flow:
 - `welcome.intro` — intro text. `\n` makes a line break; `**bold**` and
   `*italic*` work here too.
 - `poem_key_number` / `quiz_key_number` — the two numbers that open the lock.
+- `quiz.gifs_folder` — folder containing the `correct/` and `incorrect/`
+  subfolders with quiz feedback GIFs (default `gifs`).
+- `quiz.gif_max_size` / `quiz.gif_max_frames` / `quiz.gif_frame_ms` — limits
+  used by `prepare_gifs.py` when converting dragged-and-dropped GIFs.
 - `collab.symbols` — what each symbol means (player 1's secret).
 - `collab.code` — the symbol order (player 2's secret). The 4-digit answer is
   derived by replacing each symbol with its digit; with the example above the
@@ -93,6 +104,26 @@ open,In your own words: what is the most important invention of the 20th century
 - `open`: free-text answer. Options are left empty. The answer is marked correct
   when the player's text contains the key words of the expected answer
   (case-insensitive, so "The Internet!" matches "the internet").
+
+## Add your own quiz GIFs (drag & drop)
+
+1. Drag GIFs (e.g. downloaded from Tenor) into `gifs/correct/` or
+   `gifs/incorrect/` — or into any folder set as `quiz.gifs_folder`.
+   The app scans these folders on **every answer**, so new GIFs are used
+   immediately, no restart needed. One random GIF is shown per answer.
+2. If a download is too large, has too many frames, or is not actually a GIF
+   (Tenor sometimes serves `.webp` instead), run the converter where the
+   files are:
+   ```bash
+   pip install pillow
+   python3 prepare_gifs.py
+   ```
+   It converts `.webp`/`.png`/`.jpg` to `.gif`, shrinks oversized GIFs to
+   `quiz.gif_max_size` pixels, samples long animations down to
+   `quiz.gif_max_frames` frames, and keeps everything looping so the
+   animation plays. GIFs already within the limits are left untouched.
+   The app itself stays pure stdlib — Pillow is only needed for this
+   optional conversion step.
 
 ## Install on the Pi
 
