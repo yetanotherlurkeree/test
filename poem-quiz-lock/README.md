@@ -17,8 +17,9 @@ The app guides them through a fixed flow:
    `questions.csv` (multiple-choice and open). After **every** answer a
    feedback **GIF** shows whether it was correct or not (picked at random from
    `gifs/correct/` or `gifs/incorrect/`), and the **score is always shown** at
-   the top of every quiz page. Refreshing or double-submitting an answer never
-   changes the score. Finishing the quiz reveals the *quiz key number* and
+   the top of every quiz page. Refreshing or re-submitting the same answer
+   never changes the score; answering again with a different answer updates
+   the result. Finishing the quiz reveals the *quiz key number* and
    directly shows the lock key form. Multiple-choice answers are **plain
    links** and open answers use a **GET form** (no POST forms, no redirects),
    so the quiz works in lightweight browsers like Dillo. The lock key and
