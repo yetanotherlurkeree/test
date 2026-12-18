@@ -1,6 +1,6 @@
 [Unit]
 Description=Poem Quiz Lock gift app
-After=network.target
+After=local-fs.target
 
 [Service]
 Type=simple

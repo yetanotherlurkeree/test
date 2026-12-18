@@ -14,8 +14,9 @@ which still get a clean, readable page — no JavaScript anywhere.
 
 ## How it works
 
-Players open the app in any browser on the same network: `http://<pi-address>:8080`
-The app guides them through a fixed flow:
+The app runs fully **standalone on the Pi** — no network or internet needed.
+Start it and open `http://localhost:8080` in a browser on the Pi itself
+(e.g. Dillo). The app guides the player through a fixed flow:
 
 1. **Welcome page** (`/`) — shows a configurable name, a picture, and an intro
    text explaining the game. A *Start* button advances to the poem.
@@ -54,6 +55,7 @@ separate **`collab-game` branch** — check that branch out to use it.
 
 ```json
 {
+  "host": "127.0.0.1",
   "port": 8080,
   "welcome": {
     "name": "Daniel",
@@ -71,6 +73,8 @@ separate **`collab-game` branch** — check that branch out to use it.
 }
 ```
 
+- `host` — `"127.0.0.1"` (default) serves only the Pi itself (standalone);
+  set `"0.0.0.0"` to also serve other devices on the network.
 - `welcome.name` — shown in the welcome title ("Welcome, Daniel!").
 - `welcome.picture` — file name of the picture shown on the welcome page.
   Put the file next to `app.py`; PNG, JPG, GIF, SVG and WebP are supported.
@@ -162,7 +166,10 @@ open,In your own words: what is the most important invention of the 20th century
    cd /home/pi/poem-quiz-lock
    python3 app.py
    ```
-5. On a phone or laptop on the same Wi-Fi, open `http://<pi-address>:8080`.
+5. Open `http://localhost:8080` in a browser on the Pi (e.g. Dillo) — this
+   works fully offline, no network needed. To play from other devices instead,
+   set `"host": "0.0.0.0"` in `config.json` and open `http://<pi-address>:8080`
+   on the same network.
 
 ## Autostart at boot (optional)
 
