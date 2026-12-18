@@ -30,16 +30,14 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
    *Try again* link back to the same question (the expected answer stays hidden). Multiple-choice answers are
    **plain links** and open answers use a **GET form** (no POST forms, no
    redirects), so the quiz works in lightweight browsers like Dillo.
-   After the quiz you **choose**: play the extra 2-player game, or go straight to the result (gift card).
+   After the quiz you **choose**: play the extra 2-player game, or go straight to the result (gift card). At the end you can go to the result, play the quiz again, or go back to start.
 4. **Collab game: Match Minds** (`/collab`, step 3) — a turn-based game for
    **2 players on this one screen**:
    - Play **3 rounds** (configurable via `collab.rounds`).
    - Player 1 **secretly picks a color**, then passes the screen.
    - Player 2 tries to pick the **same** color — Player 1's choice is never shown.
-   - Choices are big **colored, numbered buttons** (1 · Red, 2 · Blue, …):
-     click them, or press **Alt+1…4** on browsers that support access keys.
-     A web page cannot read raw keyboard/mouse buttons without JavaScript,
-     which Dillo does not run — so clicking is the universal control.
+   - Choices are big **colored, numbered buttons** (1 · Red, 2 · Blue, …) —
+     click one to pick it.
    - Win by matching in at least **2 of 3 rounds** (`collab.needed`).
    - The collaboration is in the talking *between* rounds: build a shared
      language so you can predict each other.
