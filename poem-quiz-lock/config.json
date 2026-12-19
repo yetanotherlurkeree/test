@@ -3,8 +3,8 @@
   "port": 8080,
   "welcome": {
     "name": "Daniel",
-    "picture": "welcome.svg",
-    "intro": "Welcome to this little game!\n\nIt has three steps:\n\n1. Read the poem.\n2. Play the quiz.\n3. Win the collab game together to reveal your gift.\n\n**Good luck!**"
+    "picture": "welcome.jpg",
+    "intro": "Santa and Sinterklaas welcome Daniel! Press Start to continue."
   },
   "quiz": {
     "questions_file": "questions.csv",
