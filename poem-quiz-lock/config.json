@@ -4,7 +4,7 @@
   "welcome": {
     "name": "Daniel",
     "picture": "welcome.svg",
-    "intro": "Welcome to this little game!\n\nIt has two steps:\n\n1. Read the poem.\n2. Play the quiz to win your gift.\n\n**Good luck!**"
+    "intro": "Welcome to this little game!\n\nIt has three steps:\n\n1. Read the poem.\n2. Play the quiz.\n3. Win the collab game together to reveal your gift.\n\n**Good luck!**"
   },
   "quiz": {
     "questions_file": "questions.csv",
@@ -12,6 +12,17 @@
     "gif_max_size": 128,
     "gif_max_frames": 24,
     "gif_frame_ms": 100
+  },
+  "collab": {
+    "intro": "Match Minds: Player 1 secretly picks a color, then Player 2 tries to pick the same color. Match in at least 2 of 3 rounds to win. Talk between rounds to build a shared language!",
+    "rounds": 3,
+    "needed": 2,
+    "choices": [
+      { "name": "Red", "color": "#e74c3c" },
+      { "name": "Blue", "color": "#3498db" },
+      { "name": "Green", "color": "#27ae60" },
+      { "name": "Yellow", "color": "#f1c40f" }
+    ]
   },
   "gift_card": {
     "title": "PlayStation Gift Card",

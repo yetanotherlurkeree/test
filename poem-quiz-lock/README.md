@@ -1,4 +1,4 @@
-# Poem & Quiz Gift Game
+# Poem & Quiz Gift Game — Match Minds
 
 A tiny gift-game web app for **Raspberry Pi 1 Model B** (and any other Pi).
 Pure Python 3 standard library — **no dependencies to install**, roughly 20 MB RAM.
@@ -30,20 +30,33 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
    *Try again* link back to the same question (the expected answer stays hidden). Multiple-choice answers are
    **plain links** and open answers use a **GET form** (no POST forms, no
    redirects), so the quiz works in lightweight browsers like Dillo.
-   Finishing the quiz shows the **gift card**.
-
-The optional 2-player **collab game** (an extra challenge after the quiz,
-with an animated disappointment GIF after 3 wrong codes) is kept on the
-separate **`collab-game` branch** — check that branch out to use it.
+   After the quiz you **choose**: play the extra 2-player game, or go straight to the result (gift card). At the end you can play the game again, go to the result, play the quiz again, or go back to start. The choice and end-page buttons are stacked vertically.
+4. **Collab game: Match Minds** (`/collab`, step 3) — a turn-based game for
+   **2 players on this one screen**:
+   - Play **3 rounds** (configurable via `collab.rounds`).
+   - Player 1 **secretly picks a color**, then passes the screen.
+   - Player 2 tries to pick the **same** color — Player 1's choice is never shown.
+   - Choices are big **colored, numbered buttons** (1 · Red, 2 · Blue, …) —
+     click one to pick it.
+   - Win by matching in at least **2 of 3 rounds** (`collab.needed`).
+   - The collaboration is in the talking *between* rounds: build a shared
+     language so you can predict each other.
+   - Every game step uses its **own path** (`/collab/round/1/p1`,
+     `/collab/round/1/p2`, …). Round transitions are validated, so stale or
+     repeated links cannot skip rounds, repeat rounds, or erase a pick.
+   - Too few matches shows an **animated disappointment GIF**
+     (`disappointment.gif`) with a *Play the game again* button.
+   - Win and the **gift card** appears.
 
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `app.py` | The whole application (single file, stdlib only) |
-| `config.json` | Port, welcome page, quiz settings, gift card |
+| `config.json` | Port, welcome page, quiz settings, collab game, gift card |
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
 | `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
+| `disappointment.gif` | Animated GIF shown after too few Match Minds matches (replace with your own) |
 | `gifs/correct/`, `gifs/incorrect/` | Drop folder for quiz feedback GIFs; one random GIF per answer, scanned live (no restart needed) |
 | `prepare_gifs.py` | Optional converter (needs Pillow): turns dragged-and-dropped files into optimized animated GIFs |
 | `questions.csv` | Quiz questions, see format below |
@@ -69,6 +82,17 @@ separate **`collab-game` branch** — check that branch out to use it.
     "gif_max_frames": 24,
     "gif_frame_ms": 100
   },
+  "collab": {
+    "intro": "Match Minds: pick the same color...",
+    "rounds": 3,
+    "needed": 2,
+    "choices": [
+      { "name": "Red", "color": "#e74c3c" },
+      { "name": "Blue", "color": "#3498db" },
+      { "name": "Green", "color": "#27ae60" },
+      { "name": "Yellow", "color": "#f1c40f" }
+    ]
+  },
   "gift_card": { "title": "PlayStation Gift Card", "message": "..." }
 }
 ```
@@ -86,7 +110,12 @@ separate **`collab-game` branch** — check that branch out to use it.
   subfolders with quiz feedback GIFs (default `gifs`).
 - `quiz.gif_max_size` / `quiz.gif_max_frames` / `quiz.gif_frame_ms` — limits
   used by `prepare_gifs.py` when converting dragged-and-dropped GIFs.
-Quiz progress lives in memory: restarting the app resets the quiz.
+- `collab.choices` — the colored, numbered choices (name + color) players pick.
+- `collab.rounds` / `collab.needed` — number of rounds and matches needed to win.
+- `collab.intro` — explanation shown on the collab game lobby page.
+
+Game state (round, picks, matches) lives in memory: restarting the app resets
+the collab game. One game is played at a time.
 
 ## Gift card code (kept out of git)
 
@@ -157,8 +186,8 @@ open,In your own words: what is the most important invention of the 20th century
    ```bash
    scp -r poem-quiz-lock pi@<pi-address>:/home/pi/
    ```
-3. Edit `config.json`: set your own name, picture, intro text and
-   gift card message. Put the gift code in `gift_code.txt` (see below).
+3. Edit `config.json`: set your own name, picture, intro text, collab puzzle
+   and gift card message. Put the gift code in `gift_code.txt` (see below).
    Edit `poem.md` and `questions.csv`
    to personalize the game.
 4. Start it:
