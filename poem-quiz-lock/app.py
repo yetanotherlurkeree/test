@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-19.3"
+APP_VERSION = "2026-12-19.4"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -198,87 +198,124 @@ def render_markdown(text):
 STYLE = """
 * { box-sizing: border-box; }
 body { font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Helvetica, Arial, 'Liberation Sans', 'DejaVu Sans', sans-serif;
-       font-size: 17px; background: #f5f5f7; color: #1d1d1f; margin: 0; padding: 24px 16px;
-       line-height: 1.47; -webkit-font-smoothing: antialiased; }
-main { max-width: 640px; margin: 24px auto; background: #ffffff; border-radius: 18px; text-align: center;
-       padding: 40px 36px; box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
-h1 { font-size: 32px; line-height: 1.1; font-weight: 700; letter-spacing: -0.02em;
-     margin: 0 0 20px; color: #1d1d1f; }
-h2 { font-size: 21px; font-weight: 600; letter-spacing: -0.01em; color: #1d1d1f; margin: 28px 0 12px; }
+       font-size: 17px; background: #dce9f5;
+       background-image: linear-gradient(135deg, #f7fbff 0%, #dce9f5 55%, #cfdff0 100%);
+       color: #1d3b53; margin: 0; padding: 24px 16px; line-height: 1.47;
+       -webkit-font-smoothing: antialiased; }
+main { max-width: 640px; margin: 24px auto; background: #ffffff;
+       border: 1px solid #9fb9d0; border-radius: 18px; text-align: center;
+       box-shadow: 0 8px 24px rgba(38,84,124,0.25); overflow: hidden; }
+.app-header { background: #2f96d8;
+              background-image: linear-gradient(#69c6f2 0%, #2f96d8 48%, #1476bb 52%, #45a8e2 100%);
+              border-bottom: 1px solid #0f5f92; padding: 16px 24px 22px; text-align: center; }
+.window-dots { height: 24px; line-height: 24px; letter-spacing: 8px;
+               font-size: 24px; text-align: left; text-shadow: 0 1px 1px rgba(0,0,0,0.3); }
+.window-dots span { display: inline-block; width: 20px; text-align: center; }
+.dot-red { color: #ff5f57; }
+.dot-yellow { color: #febc2e; }
+.dot-green { color: #28c840; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 700; letter-spacing: -0.02em;
+     margin: 8px 0 0; color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+.app-content { padding: 28px 32px 20px; background: #ffffff;
+               background-image: linear-gradient(#ffffff, #f4f8fc); }
+h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em;
+     color: #174d78; margin: 28px 0 12px; }
 p { margin: 0 0 16px; }
-a { color: #0071e3; text-decoration: none; }
+a { color: #006fc4; text-decoration: none; }
 a:hover { text-decoration: underline; }
 nav { margin: 20px 0 8px; text-align: center; }
-nav a { display: inline-block; margin: 6px 8px 6px 0; padding: 12px 24px;
-        background: #0071e3; color: #ffffff; border-radius: 980px;
-        font-size: 17px; font-weight: 500; text-decoration: none; }
-nav a:hover { background: #0077ed; text-decoration: none; }
-nav a.btn-game { background: #0071e3; }
-nav a.btn-game:hover { background: #0077ed; }
-nav a.btn-result { background: #248a3d; }
-nav a.btn-result:hover { background: #1f7a33; }
-nav.button-column a { display: block; margin: 10px auto; max-width: 340px; }
+nav a, button, input[type=submit] { display: inline-block; margin: 6px 8px 6px 0;
+        padding: 12px 24px; background: #1679bd;
+        background-image: linear-gradient(#67c3f2 0%, #2b96d8 48%, #1474b8 52%, #3b9cd8 100%);
+        color: #ffffff; border: 1px solid #0e5f96; border-radius: 12px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 2px 4px rgba(0,0,0,0.25);
+        font-size: 17px; font-weight: 600; font-family: inherit;
+        text-decoration: none; text-shadow: 0 1px 1px rgba(0,0,0,0.35); cursor: pointer; }
+nav a:hover, button:hover, input[type=submit]:hover { background: #238dcd;
+        background-image: linear-gradient(#83d2f5 0%, #43a9e2 48%, #237fbd 52%, #55ade2 100%);
+        text-decoration: none; }
+nav a.btn-game { background: #1679bd;
+        background-image: linear-gradient(#67c3f2 0%, #2b96d8 48%, #1474b8 52%, #3b9cd8 100%);
+        border-color: #0e5f96; }
+nav a.btn-game:hover { background: #238dcd; }
+nav a.btn-result { background: #2e9e44;
+        background-image: linear-gradient(#83d77a 0%, #45b455 48%, #238438 52%, #55bd62 100%);
+        border-color: #1c6b31; }
+nav a.btn-result:hover { background: #3aab50;
+        background-image: linear-gradient(#98e18f 0%, #5cc36b 48%, #2f9142 52%, #6bca77 100%); }
+nav.button-column a { display: block; margin: 12px auto; max-width: 340px; }
 .welcome-pic { text-align: center; margin: 8px 0 24px; }
-.welcome-pic img { max-width: 240px; width: 60%; height: auto; border-radius: 16px; }
-.intro { white-space: pre-line; }
+.welcome-pic img { max-width: 260px; width: 65%; height: auto; background: #ffffff;
+        border: 5px solid #ffffff; outline: 1px solid #b7c9dc; border-radius: 14px;
+        box-shadow: 0 4px 12px rgba(38,84,124,0.25); }
+.intro { white-space: pre-line; color: #174d78; font-size: 20px;
+         font-weight: 600; line-height: 1.45; margin: 20px 0; }
 .poem { white-space: pre-line; font-family: 'New York', Georgia, 'Times New Roman', serif;
-        font-size: 19px; font-style: italic; line-height: 1.6; padding: 8px 0 20px; }
-.poem h2 { font-style: normal; }
-.progress { text-align: center; font-weight: 600; font-size: 15px; color: #6e6e73;
-            background: #f5f5f7; border-radius: 980px; padding: 8px 16px; margin: 0 0 24px; }
-.question { border-top: 1px solid #d2d2d7; padding: 20px 0 8px; }
-.question p { margin: 0 0 16px; font-weight: 600; font-size: 19px; }
-.option-link { display: block; background: #f5f5f7; border-radius: 12px; padding: 14px 18px;
-               margin: 10px 0; text-decoration: none; color: #1d1d1f; font-size: 17px;
-               text-align: center; }
-.option-link:hover { background: #e8e8ed; text-decoration: none; }
+        font-size: 19px; font-style: italic; line-height: 1.6; padding: 20px;
+        background: #fffdf2; border: 1px solid #e4d7a8; border-radius: 12px; color: #4b3d22; }
+.poem h2 { font-style: normal; color: #7a5b16; }
+.progress { text-align: center; font-weight: 700; font-size: 15px; color: #175d8d;
+            background: #e3f1fb; background-image: linear-gradient(#f5fbff, #d7eaf8);
+            border: 1px solid #b4d3e8; border-radius: 980px; padding: 8px 16px; margin: 0 0 24px; }
+.question { border-top: 2px solid #d5e3ee; padding: 20px 0 8px; }
+.question p { margin: 0 0 16px; font-weight: 700; font-size: 19px; color: #173f5f; }
+.option-link { display: block; background: #eef6fc; border: 1px solid #c4d8e8;
+               border-left: 6px solid #4a90e2; border-radius: 10px; padding: 14px 18px;
+               margin: 12px 0; text-decoration: none; color: #173f5f; font-size: 17px;
+               font-weight: 500; text-align: center; box-shadow: 0 2px 3px rgba(38,84,124,0.15); }
+.option-link:hover { background: #dceefb; text-decoration: none; }
+.choice-a { background: #eaf4ff; border-left-color: #4a90e2; }
+.choice-b { background: #edf8ed; border-left-color: #5cb85c; }
+.choice-c { background: #fff5e5; border-left-color: #f0ad4e; }
+.choice-d { background: #f5eefb; border-left-color: #9b59b6; }
+.color-choice { border: 2px solid #ffffff; border-color: rgba(255,255,255,0.85);
+        color: #ffffff; text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+        background-image: linear-gradient(rgba(255,255,255,0.4), rgba(255,255,255,0.05) 52%, rgba(0,0,0,0.14));
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.55), 0 2px 4px rgba(0,0,0,0.25); }
+.color-choice:hover { background-image: linear-gradient(rgba(255,255,255,0.55), rgba(255,255,255,0.1) 52%, rgba(0,0,0,0.1)); }
 input[type=text], input[type=number] { width: 100%; padding: 12px 14px; font-size: 17px;
-        font-family: inherit; border: 1px solid #d2d2d7; border-radius: 12px; margin: 8px 0 16px;
-        text-align: center;
-        background: #ffffff; color: #1d1d1f; }
-input[type=text]:focus, input[type=number]:focus { outline: none; border-color: #0071e3;
-        box-shadow: 0 0 0 3px rgba(0,113,227,0.25); }
-button, input[type=submit] { background: #0071e3; color: #ffffff; border: none; border-radius: 980px;
-        padding: 12px 26px; font-size: 17px; font-weight: 500; font-family: inherit;
-        cursor: pointer; margin-top: 8px; }
-button:hover, input[type=submit]:hover { background: #0077ed; }
-label { font-weight: 500; }
-.correct { color: #248a3d; }
-.wrong { color: #d70015; }
-.feedback { text-align: center; }
-.feedback img { width: 96px; height: 96px; border-radius: 16px; }
+        font-family: inherit; border: 1px solid #9fb9d0; border-radius: 10px; margin: 8px 0 16px;
+        text-align: center; background: #ffffff; color: #1d3b53;
+        box-shadow: inset 0 1px 3px rgba(38,84,124,0.12); }
+input[type=text]:focus, input[type=number]:focus { outline: none; border-color: #2f96d8;
+        box-shadow: 0 0 0 3px rgba(47,150,216,0.25); }
+button, input[type=submit] { margin-top: 8px; }
+label { font-weight: 600; color: #174d78; }
+.correct { color: #237a3b; font-weight: 700; }
+.wrong { color: #c62b35; font-weight: 700; }
+.feedback { text-align: center; padding: 12px; background: #f4f9fd;
+            border: 1px solid #d5e3ee; border-radius: 12px; }
+.feedback img { width: 112px; height: 112px; background: #ffffff;
+        border: 4px solid #ffffff; outline: 1px solid #b7c9dc; border-radius: 14px;
+        box-shadow: 0 3px 8px rgba(38,84,124,0.2); }
 .feedback p { font-size: 19px; }
-.gift-card { background: #1d1d1f; color: #f5f5f7; border-radius: 20px; padding: 32px 28px;
-             text-align: center; margin: 24px 0; box-shadow: 0 8px 28px rgba(0,0,0,0.18); }
-.gift-card h2 { color: #ffffff; margin-top: 0; }
-.gift-card p { color: #d2d2d7; }
+.gift-card { background: #175d9c;
+             background-image: linear-gradient(135deg, #2f96d8, #174f86 70%, #103b67);
+             color: #ffffff; border: 2px solid #f2cf5b; border-radius: 18px;
+             padding: 30px 26px; text-align: center; margin: 24px 0;
+             box-shadow: 0 8px 24px rgba(16,59,103,0.3); }
+.gift-card h2 { color: #fff7d6; margin-top: 0; text-shadow: 0 1px 2px rgba(0,0,0,0.3); }
+.gift-card p { color: #e3f1fb; }
 .gift-code { font-family: 'SF Mono', Menlo, Consolas, monospace; font-size: 24px;
-             letter-spacing: 0.08em; background: #ffffff; color: #1d1d1f;
-             border-radius: 12px; padding: 14px; margin: 20px 0 12px; }
-.gift-card .small { color: #86868b; }
+             letter-spacing: 0.08em; background: #fffdf2; color: #174d78;
+             border: 1px solid #f2cf5b; border-radius: 10px; padding: 14px; margin: 20px 0 12px;
+             box-shadow: inset 0 1px 3px rgba(38,84,124,0.15); }
+.gift-card .small { color: #d5e8f7; }
 .symbols { font-size: 40px; letter-spacing: 0.2em; text-align: center; padding: 16px 0; }
 .mapping { font-size: 21px; text-align: center; list-style: none; padding: 0; }
 .mapping li { padding: 8px 0; }
-.attempts { text-align: center; font-weight: 600; color: #6e6e73; }
+.attempts { display: inline-block; text-align: center; font-weight: 700; color: #175d8d;
+            background: #e3f1fb; border: 1px solid #b4d3e8; border-radius: 980px; padding: 7px 14px; }
 .disappointed { text-align: center; }
-.disappointed img { width: 200px; max-width: 80%; border-radius: 16px; }
-.small { font-size: 13px; color: #6e6e73; }
+.disappointed img { width: 200px; max-width: 80%; background: #ffffff;
+        border: 4px solid #ffffff; outline: 1px solid #b7c9dc; border-radius: 14px; }
+.small { font-size: 13px; color: #5f7d92; }
 @media (max-width: 640px) {
   body { padding: 0; }
-  main { margin: 0; max-width: none; border-radius: 0; box-shadow: none; padding: 28px 20px; }
-}
-@media (prefers-color-scheme: dark) {
-  body { background: #000000; color: #f5f5f7; }
-  main { background: #1c1c1e; box-shadow: none; }
-  h1, h2, .question p, .intro, .poem, .option-link { color: #f5f5f7; }
-  .progress, .option-link { background: #2c2c2e; }
-  .option-link:hover { background: #3a3a3c; }
-  .question { border-top-color: #38383a; }
-  input[type=text], input[type=number] { background: #1c1c1e; color: #f5f5f7; border-color: #38383a; }
-  .small, .progress, .attempts { color: #86868b; }
-  a { color: #2997ff; }
-  nav a { background: #0a84ff; color: #ffffff; }
-  .gift-card { border: 1px solid #38383a; }
+  main { margin: 0; max-width: none; border-radius: 0; box-shadow: none; }
+  .app-header { padding: 14px 18px 18px; }
+  h1 { font-size: 26px; }
+  .app-content { padding: 24px 18px 18px; }
 }
 """
 
@@ -288,7 +325,10 @@ def page(title, body):
     return ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             "<title>%s</title><style>%s</style></head><body><center><main align='center'>"
-            "<h1>%s</h1>%s%s</main></center></body></html>") % (
+            "<div class='app-header'><div class='window-dots' aria-hidden='true'>"
+            "<span class='dot-red'>&bull;</span><span class='dot-yellow'>&bull;</span>"
+            "<span class='dot-green'>&bull;</span></div><h1>%s</h1></div>"
+            "<div class='app-content'>%s%s</div></main></center></body></html>") % (
         html.escape(title), STYLE, html.escape(title), body, footer)
 
 
@@ -326,8 +366,8 @@ def quiz_question_page(state):
             text = q["options"].get(letter)
             if not text:
                 continue
-            parts.append("<a class='option-link' href='/quiz/answer?q=%d&a=%s'>%s. %s</a>"
-                         % (index + 1, letter, letter, html.escape(text)))
+            parts.append("<a class='option-link choice-%s' href='/quiz/answer?q=%d&a=%s'>%s. %s</a>"
+                         % (letter.lower(), index + 1, letter, letter, html.escape(text)))
     else:
         # GET form: the answer travels in the query string, no POST needed.
         parts.append("<form method='get' action='/quiz/answer'>")
@@ -460,7 +500,7 @@ def collab_choice_links(player, round_no):
         name = html.escape(str(choice.get("name", n)))
         color = html.escape(str(choice.get("color", CHOICE_COLORS[i % len(CHOICE_COLORS)])))
         parts.append(
-            "<a class='option-link' "
+            "<a class='option-link color-choice' "
             "href='/collab/round/%d/p%d/pick/%d' "
             "style='background-color: %s; color: #ffffff;'>"
             "<strong>%d</strong> &middot; %s</a>"

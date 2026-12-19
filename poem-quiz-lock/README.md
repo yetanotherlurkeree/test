@@ -5,12 +5,12 @@ Pure Python 3 standard library — **no dependencies to install**, roughly 20 MB
 
 ## Design
 
-Pages follow **Apple design principles**: system font stack, generous
-whitespace, white rounded cards with subtle shadows on an Apple-gray
-background, pill-shaped blue buttons, large tappable answer rows, a sleek
-dark gift card, and automatic dark mode. Fancy CSS (rounded corners,
-shadows, dark mode) is simply ignored by lightweight browsers like Dillo,
-which still get a clean, readable page — no JavaScript anywhere.
+Pages use a colorful, older **Apple/Aqua-inspired theme**: a glossy blue
+header, red/yellow/green window dots, colorful buttons, pastel answer rows,
+and a blue gift card with a gold accent. Solid background colors, centered
+block layout, simple links, and GET forms keep every page usable in Dillo.
+Gradients, rounded corners, and shadows are optional enhancements that
+lightweight browsers can ignore — no JavaScript or external assets are used.
 
 ## How it works
 
