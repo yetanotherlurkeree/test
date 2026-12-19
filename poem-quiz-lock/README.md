@@ -23,7 +23,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 2. **Poem** (`/poem`, step 1) — shows the poem from `poem.md` (markdown
    formatting is kept).
 3. **Quiz** (`/quiz`, step 2) — **one question at a time**, loaded from
-   `questions.csv` (multiple-choice and open). After **every** answer a
+   `questions_dani.csv` (multiple-choice and open). After **every** answer a
    feedback **GIF** shows whether it was correct or not (picked at random from
    `gifs/correct/` or `gifs/incorrect/`). There is **no score**: you must
    answer each question **correctly** to advance — a wrong answer shows a
@@ -55,11 +55,11 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 | `app.py` | The whole application (single file, stdlib only) |
 | `config.json` | Port, welcome page, quiz settings, collab game, gift card |
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
-| `welcome.svg` | Default welcome picture (replace with your own PNG/JPG/GIF/SVG/WebP) |
+| `welcome.jpg` | Local welcome picture in a fixed 240×180 (4:3) frame; not included in git |
 | `disappointment.gif` | Animated GIF shown after too few Match Minds matches (replace with your own) |
 | `gifs/correct/`, `gifs/incorrect/` | Drop folder for quiz feedback GIFs; one random GIF per answer, scanned live (no restart needed) |
 | `prepare_gifs.py` | Optional converter (needs Pillow): turns dragged-and-dropped files into optimized animated GIFs |
-| `questions.csv` | Quiz questions, see format below |
+| `questions.csv` | Example questions; copy or rename it to `questions_dani.csv` |
 | `gift_code.txt` | The gift card code — **not committed to git** (see below) |
 | `gift_code.txt.example` | Template for `gift_code.txt`; copy it and fill in your real code |
 | `poem-quiz-lock.service` | Example systemd unit for autostart at boot |
@@ -72,11 +72,11 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
   "port": 8080,
   "welcome": {
     "name": "Daniel",
-    "picture": "welcome.svg",
-    "intro": "Welcome to this little game!\n\n... **Good luck!** ..."
+    "picture": "welcome.jpg",
+    "intro": "Santa and Sinterklaas welcome Daniel! Press Start to continue."
   },
   "quiz": {
-    "questions_file": "questions.csv",
+    "questions_file": "questions_dani.csv",
     "gifs_folder": "gifs",
     "gif_max_size": 128,
     "gif_max_frames": 24,
@@ -100,12 +100,14 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 - `host` — `"127.0.0.1"` (default) serves only the Pi itself (standalone);
   set `"0.0.0.0"` to also serve other devices on the network.
 - `welcome.name` — shown in the welcome title ("Welcome, Daniel!").
-- `welcome.picture` — file name of the picture shown on the welcome page.
-  Put the file next to `app.py`; PNG, JPG, GIF, SVG and WebP are supported.
+- `welcome.picture` — file name of the picture shown in a fixed 240×180 (4:3)
+  frame on the welcome page. Put the file next to `app.py`; PNG, JPG, GIF, SVG
+  and WebP are supported. Modern browsers keep the whole image visible with
+  `object-fit: contain`; Dillo uses the fixed HTML width and height.
 - `welcome.intro` — intro text. `\n` makes a line break; `**bold**` and
   `*italic*` work here too.
-- `quiz.questions_file` — CSV file with the quiz questions, in the project
-  folder (default `questions.csv`).
+- `quiz.questions_file` — CSV file with the quiz questions, configured as
+  `questions_dani.csv`. It must exist next to `app.py` before the app starts.
 - `quiz.gifs_folder` — folder containing the `correct/` and `incorrect/`
   subfolders with quiz feedback GIFs (default `gifs`).
 - `quiz.gif_max_size` / `quiz.gif_max_frames` / `quiz.gif_frame_ms` — limits
@@ -135,15 +137,16 @@ tracked in git.
 
 ## Where do the questions go?
 
-Put your questions CSV at **`poem-quiz-lock/questions.csv`** in the git repo —
-the same folder as `app.py`. On the Pi this is
-`/home/pi/poem-quiz-lock/questions.csv` (or wherever you copied the folder).
-The file name is configurable via `quiz.questions_file` in `config.json`.
+Put your questions CSV at **`poem-quiz-lock/questions_dani.csv`**, in the same
+folder as `app.py`. The current configuration uses this filename, and the app
+will not start if the file is missing.
 
-The file is tracked in git like any other file: edit it, commit, push, and
-`git pull` on the Pi. Questions are read at app startup and every time a quiz
-round is restarted, so after pulling, click **Restart quiz** (or restart the
-app) to load the new questions.
+The repository includes **`questions.csv` only as a starter example**. Copy or
+rename it to `questions_dani.csv`, or provide your own file. Your local
+`questions_dani.csv` is not committed unless you explicitly add it to git.
+
+Questions are read at app startup and every time a quiz round is restarted.
+After changing the CSV, click **Restart quiz** or restart the app to load it.
 
 ## Quiz CSV format
 
@@ -188,7 +191,7 @@ open,In your own words: what is the most important invention of the 20th century
    ```
 3. Edit `config.json`: set your own name, picture, intro text, collab puzzle
    and gift card message. Put the gift code in `gift_code.txt` (see below).
-   Edit `poem.md` and `questions.csv`
+   Edit `poem.md` and `questions_dani.csv`
    to personalize the game.
 4. Start it:
    ```bash

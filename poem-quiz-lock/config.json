@@ -7,7 +7,7 @@
     "intro": "Santa and Sinterklaas welcome Daniel! Press Start to continue."
   },
   "quiz": {
-    "questions_file": "questions.csv",
+    "questions_file": "questions_dani.csv",
     "gifs_folder": "gifs",
     "gif_max_size": 128,
     "gif_max_frames": 24,

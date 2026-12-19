@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-19.4"
+APP_VERSION = "2026-12-19.5"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -245,8 +245,8 @@ nav a.btn-result:hover { background: #3aab50;
         background-image: linear-gradient(#98e18f 0%, #5cc36b 48%, #2f9142 52%, #6bca77 100%); }
 nav.button-column a { display: block; margin: 12px auto; max-width: 340px; }
 .welcome-pic { text-align: center; margin: 8px 0 24px; }
-.welcome-pic img { max-width: 260px; width: 65%; height: auto; background: #ffffff;
-        border: 5px solid #ffffff; outline: 1px solid #b7c9dc; border-radius: 14px;
+.welcome-pic img { width: 240px; height: 180px; aspect-ratio: 4 / 3; object-fit: contain;
+        background: #ffffff; border: 5px solid #ffffff; outline: 1px solid #b7c9dc; border-radius: 14px;
         box-shadow: 0 4px 12px rgba(38,84,124,0.25); }
 .intro { white-space: pre-line; color: #174d78; font-size: 20px;
          font-weight: 600; line-height: 1.45; margin: 20px 0; }
@@ -340,7 +340,7 @@ def welcome_page():
     welcome = CONFIG.get("welcome", {})
     name = welcome.get("name", "")
     title = "Welcome%s!" % (", " + name if name else "")
-    body = ("<div class='welcome-pic'><img src='/picture' alt='Welcome picture'></div>"
+    body = ("<div class='welcome-pic'><img src='/picture' alt='Welcome picture' width='240' height='180'></div>"
             "<p class='intro'>%s</p>"
             "<nav><a href='/poem'>Start &rarr;</a></nav>"
             % render_markdown(welcome.get("intro", "")))
