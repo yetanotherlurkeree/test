@@ -1,0 +1,4 @@
+type,question,optionA,optionB,optionC,optionD,answer
+mc,What is the capital of France?,Paris,London,Berlin,Madrid,A
+mc,Which planet is known as the Red Planet?,Venus,Mars,Jupiter,Saturn,B
+open,In your own words: what is the most important invention of the 20th century and why?,,,,,the internet
