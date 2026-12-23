@@ -15,8 +15,10 @@ lightweight browsers can ignore — no JavaScript or external assets are used.
 ## How it works
 
 The app runs fully **standalone on the Pi** — no network or internet needed.
-Start it and open `http://localhost:8080` in a browser on the Pi itself
-(e.g. Dillo). The app guides the player through a fixed flow:
+Start it and open `http://localhost:8080/poem-quiz-lock/` directly, or
+`http://localhost/poem-quiz-lock/` through lighttpd, in a browser on the Pi
+itself (e.g. Dillo). Route examples below omit the configured prefix.
+The app guides the player through a fixed flow:
 
 1. **Welcome page** (`/`) — shows a configurable name, a picture, and an intro
    text explaining the game. A *Start* button advances to the poem.
@@ -53,7 +55,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 | File | Purpose |
 |------|---------|
 | `app.py` | The whole application (single file, stdlib only) |
-| `config.json` | Port, welcome page, quiz settings, collab game, gift card |
+| `config.json` | Port, base path, welcome page, quiz settings, collab game, gift card |
 | `poem.md` | The poem in markdown; formatting (line breaks, `*italic*`, `**bold**`, `# heading`) is preserved |
 | `welcome.jpg` | Local welcome picture in a fixed 240×180 (4:3) frame; not included in git |
 | `disappointment.gif` | Animated GIF shown after too few Match Minds matches (replace with your own) |
@@ -63,6 +65,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 | `gift_code.txt` | The gift card code — **not committed to git** (see below) |
 | `gift_code.txt.example` | Template for `gift_code.txt`; copy it and fill in your real code |
 | `poem-quiz-lock.service` | Example systemd unit for autostart at boot |
+| `poem-quiz-lock-lighttpd.conf` | Lighttpd reverse-proxy rule for `/poem-quiz-lock/` |
 
 ## Configuration (`config.json`)
 
@@ -70,6 +73,7 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 {
   "host": "127.0.0.1",
   "port": 8080,
+  "base_path": "/poem-quiz-lock",
   "welcome": {
     "name": "Daniel",
     "picture": "welcome.jpg",
@@ -97,8 +101,12 @@ Start it and open `http://localhost:8080` in a browser on the Pi itself
 }
 ```
 
-- `host` — `"127.0.0.1"` (default) serves only the Pi itself (standalone);
-  set `"0.0.0.0"` to also serve other devices on the network.
+- `host` — `"127.0.0.1"` (default) serves only the Pi itself. Keep this
+  loopback setting when using lighttpd; use `"0.0.0.0"` only for intentional
+  direct network access without a reverse proxy.
+- `base_path` — URL prefix used in links and accepted by the router. The
+  current value is `/poem-quiz-lock` for lighttpd. Set it to `""` to generate
+  unprefixed URLs for a dedicated root deployment.
 - `welcome.name` — shown in the welcome title ("Welcome, Daniel!").
 - `welcome.picture` — file name of the picture shown in a fixed 240×180 (4:3)
   frame on the welcome page. Put the file next to `app.py`; PNG, JPG, GIF, SVG
@@ -198,10 +206,10 @@ open,In your own words: what is the most important invention of the 20th century
    cd /home/pi/poem-quiz-lock
    python3 app.py
    ```
-5. Open `http://localhost:8080` in a browser on the Pi (e.g. Dillo) — this
-   works fully offline, no network needed. To play from other devices instead,
-   set `"host": "0.0.0.0"` in `config.json` and open `http://<pi-address>:8080`
-   on the same network.
+5. Open `http://localhost:8080/poem-quiz-lock/` in a browser on the Pi (e.g.
+   Dillo) — this works fully offline, no network needed. To use an existing
+   lighttpd server instead, follow the reverse-proxy steps below and keep
+   `"host": "127.0.0.1"`.
 
 ## Autostart at boot (optional)
 
@@ -213,10 +221,32 @@ sudo systemctl enable --now poem-quiz-lock
 
 Edit the unit first if your folder or user differs from `/home/pi/poem-quiz-lock`.
 
+## Use with lighttpd
+
+Keep the Python app running through its systemd service on `127.0.0.1:8080`.
+Lighttpd forwards only `/poem-quiz-lock` and its subpaths, so other lighttpd
+content remains untouched. No URL-rewrite module is needed.
+
+On DietPi/Debian, run these commands from the project folder:
+
+```bash
+sudo lighttpd-enable-mod proxy
+sudo cp poem-quiz-lock-lighttpd.conf /etc/lighttpd/conf-available/
+sudo ln -sf ../conf-available/poem-quiz-lock-lighttpd.conf /etc/lighttpd/conf-enabled/poem-quiz-lock-lighttpd.conf
+sudo lighttpd -tt -f /etc/lighttpd/lighttpd.conf
+sudo systemctl restart lighttpd
+```
+
+Then open `http://localhost/poem-quiz-lock/` on the Pi. If lighttpd is
+intentionally accessible from other devices, use
+`http://<pi-address>/poem-quiz-lock/` instead. If you change `base_path`,
+update the matching prefix in `poem-quiz-lock-lighttpd.conf` as well.
+
 ## Notes for the Pi 1 Model B
 
 - No framework, no database, no JavaScript libraries: the server is one Python
   process serving small HTML pages. It runs comfortably on 512 MB RAM.
-- The server listens on port `8080` (no root needed). To use port 80, set
-  `"port": 80` in `config.json` and run via the systemd unit (or with `sudo`).
+- The Python backend listens on port `8080` (no root needed). Lighttpd can
+  listen on port `80` and forward `/poem-quiz-lock/` to this backend. Only
+  change the backend port when not using the provided lighttpd configuration.
 - To stop: `Ctrl+C`, or `sudo systemctl stop poem-quiz-lock` when running as a service.

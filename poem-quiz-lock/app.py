@@ -3,7 +3,7 @@
 
 Pure Python 3 standard library: nothing to install, low memory footprint.
 Run:  python3 app.py
-Open: http://<pi-address>:8080
+Open: http://<pi-address>:8080/poem-quiz-lock/
 
 Flow: welcome page -> poem -> quiz -> choice of collab game or gift card.
 The quiz asks one question at a time and shows a feedback GIF after every
@@ -22,7 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-APP_VERSION = "2026-12-19.5"
+APP_VERSION = "2026-12-23.1"
 
 STOPWORDS = {"the", "a", "an", "of", "in", "is", "it", "to", "and", "or", "by", "on", "for", "with"}
 
@@ -89,6 +89,10 @@ def feedback_gifs(kind):
 
 
 CONFIG = load_config()
+BASE_PATH = CONFIG.get("base_path", "").strip()
+if BASE_PATH and not BASE_PATH.startswith("/"):
+    BASE_PATH = "/" + BASE_PATH
+BASE_PATH = BASE_PATH.rstrip("/")
 POEM = load_poem()
 QUESTIONS = load_questions()
 COLLAB = CONFIG.get("collab", {})
@@ -322,6 +326,10 @@ label { font-weight: 600; color: #174d78; }
 
 def page(title, body):
     footer = "<p class='small' style='text-align:center'>&mdash; poem-quiz-lock v%s &mdash;</p>" % APP_VERSION
+    if BASE_PATH:
+        base_path = html.escape(BASE_PATH)
+        for attribute in ("href", "src", "action"):
+            body = body.replace(attribute + "='/", attribute + "='" + base_path + "/")
     return ("<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             "<title>%s</title><style>%s</style></head><body><center><main align='center'>"
@@ -712,8 +720,17 @@ class Handler(BaseHTTPRequestHandler):
         raw = self.rfile.read(length).decode("utf-8")
         return parse_qs(raw)
 
-    def do_GET(self):
+    def _request_path(self):
         path = urlparse(self.path).path
+        if BASE_PATH:
+            if path == BASE_PATH:
+                return "/"
+            if path.startswith(BASE_PATH + "/"):
+                return path[len(BASE_PATH):]
+        return path
+
+    def do_GET(self):
+        path = self._request_path()
         if path.startswith(("/quiz", "/collab")):
             print("GET %s" % self.path, flush=True)
         if path == "/":
@@ -787,7 +804,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(page("Not found", "<p>Page not found.</p><nav><a href='/'>Home</a></nav>"), 404)
 
     def do_POST(self):
-        path = urlparse(self.path).path
+        path = self._request_path()
         if path.startswith("/quiz"):
             print("POST %s" % self.path, flush=True)
         form = self._read_form()
@@ -810,7 +827,7 @@ def main():
     server = ThreadingHTTPServer((host, port), Handler)
     print("poem-quiz-lock version %s" % APP_VERSION)
     print("Listening on %s:%d" % (host, port))
-    print("Standalone: open http://localhost:%d in a browser on the Pi (e.g. Dillo)." % port)
+    print("Open http://localhost:%d%s/ in a browser on the Pi (e.g. Dillo)." % (port, BASE_PATH))
     print("Questions loaded: %d" % len(QUESTIONS))
     print("Feedback GIFs in %s/: correct=%d incorrect=%d"
           % (quiz_gifs_folder(), len(feedback_gifs("correct")), len(feedback_gifs("incorrect"))))

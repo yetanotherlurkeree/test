@@ -1,6 +1,7 @@
 {
   "host": "127.0.0.1",
   "port": 8080,
+  "base_path": "/poem-quiz-lock",
   "welcome": {
     "name": "Daniel",
     "picture": "welcome.jpg",
